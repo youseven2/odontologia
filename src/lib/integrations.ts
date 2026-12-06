@@ -22,6 +22,10 @@ export function normalizeVenezuelaWhatsApp(raw: string): string {
   return `58${digits}`;
 }
 
+export function formatPhoneDisplay(raw: string): string {
+  return `+${normalizeVenezuelaWhatsApp(raw)}`;
+}
+
 export function buildWhatsAppReminderUrl(apt: Appointment): string {
   const cleanPhone = normalizeVenezuelaWhatsApp(apt.patientPhone);
   const message =
@@ -516,7 +520,7 @@ export async function downloadPatientHistoryPDF(
   doc.text(`Paciente: ${patient.fullName}`, 18, 57);
   doc.text(`Cédula: ${patient.cedula}`, 125, 57);
   doc.text(`Correo: ${patient.gmail}`, 18, 63);
-  doc.text(`Teléfono: +${patient.phone}`, 125, 63);
+  doc.text(`Teléfono: ${formatPhoneDisplay(patient.phone)}`, 125, 63);
   doc.text(`Alergias: ${patient.allergies || "Ninguna"}`, 18, 69);
   doc.text(`Notas Médicas: ${patient.medicalNotes || "Control odontológico."}`, 18, 75, {
     maxWidth: 174,

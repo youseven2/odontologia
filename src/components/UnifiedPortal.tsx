@@ -14,6 +14,7 @@ import {
   downloadPatientHistoryPDF,
   downloadPaymentReceiptPDF,
   downloadQuotePDF,
+  formatPhoneDisplay,
   normalizeVenezuelaWhatsApp,
 } from "@/lib/integrations";
 import { processFlyerImage } from "@/lib/image-upload";
@@ -1464,7 +1465,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                               </div>
                               <p className="text-xs text-slate-600">
                                 Usuario / C.I.: <strong>{u.cedula}</strong> • Gmail:{" "}
-                                <strong>{u.gmail}</strong> • Tel: +{u.phone}
+                                <strong>{u.gmail}</strong> • Tel: {formatPhoneDisplay(u.phone)}
                               </p>
                             </div>
 
