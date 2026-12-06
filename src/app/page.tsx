@@ -289,8 +289,8 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Floating Location & WhatsApp Buttons (Bottom Right on mobile, Vertical Right Edge on desktop) */}
-      <div className="fixed right-3 sm:right-5 bottom-3 sm:bottom-8 z-40 flex flex-row sm:flex-col items-center gap-2.5">
+      {/* Floating Location & WhatsApp Buttons (Vertical Right Edge on all devices) */}
+      <div className="fixed right-3 sm:right-5 bottom-4 sm:bottom-8 z-40 flex flex-col items-center gap-2.5">
         <a
           href={CLINIC_INFO.mapsUrl}
           target="_blank"
