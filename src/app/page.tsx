@@ -9,11 +9,16 @@ import { useDeviceType } from "@/hooks/useDeviceType";
 import {
   ChevronLeft,
   ChevronRight,
+  Clock,
+  ExternalLink,
   MapPin,
+  Navigation,
   Pause,
   Percent,
+  Phone,
   Play,
   Sparkles,
+  X,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -21,6 +26,7 @@ export default function HomePage() {
   const device = useDeviceType();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [showLocationModal, setShowLocationModal] = useState(false);
 
   const slides = useMemo(() => {
     const workSlides = db.showcaseWorks.map((w) => ({
@@ -142,15 +148,14 @@ export default function HomePage() {
               >
                 AGENDA TU CITA
               </Link>
-              <a
-                href={CLINIC_INFO.mapsUrl}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(true)}
                 className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm shadow-2xs transition-colors"
               >
                 <MapPin className="w-4 h-4 text-cyan-500" />
                 Clínica Venezuela
-              </a>
+              </button>
             </div>
           </div>
 
@@ -291,15 +296,14 @@ export default function HomePage() {
 
       {/* Floating Location & WhatsApp Buttons (Vertical Right Edge on all devices) */}
       <div className="fixed right-3 sm:right-5 bottom-4 sm:bottom-8 z-40 flex flex-col items-center gap-2.5">
-        <a
-          href={CLINIC_INFO.mapsUrl}
-          target="_blank"
-          rel="noreferrer"
-          title="Ubicación Google Maps"
+        <button
+          type="button"
+          onClick={() => setShowLocationModal(true)}
+          title="Ver Ubicación del Consultorio"
           className="w-11 h-11 rounded-full bg-white border-2 border-emerald-400 hover:bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-lg transition-transform hover:scale-105"
         >
           <MapPin className="w-5 h-5" />
-        </a>
+        </button>
 
         <a
           href={`https://wa.me/${CLINIC_INFO.whatsapp}?text=${encodeURIComponent(
@@ -315,6 +319,79 @@ export default function HomePage() {
           </svg>
         </a>
       </div>
+
+      {/* Floating Location Modal */}
+      {showLocationModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          onClick={() => setShowLocationModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-emerald-100 rounded-3xl p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                  <MapPin className="w-3 h-3" /> Ubicación del Consultorio
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-800 mt-1">
+                  {CLINIC_INFO.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(false)}
+                className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
+                aria-label="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+              <iframe
+                title="Mapa Clínica Venezuela"
+                src="https://maps.google.com/maps?q=10.5039749,-66.903703&z=17&output=embed"
+                className="w-full h-full border-0"
+                loading="lazy"
+              />
+            </div>
+
+            <div className="space-y-1.5 text-xs text-slate-600 bg-emerald-50/50 border border-emerald-100 rounded-2xl p-3">
+              <p className="font-bold text-slate-800">{CLINIC_INFO.address}</p>
+              <p className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-cyan-600" />
+                {CLINIC_INFO.hours}
+              </p>
+              <p className="flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-pink-500" />
+                {CLINIC_INFO.phone}
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <a
+                href={CLINIC_INFO.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-sky-300 to-pink-300 hover:opacity-95 text-slate-900 font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm"
+              >
+                <Navigation className="w-4 h-4" />
+                Cómo llegar (Google Maps)
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(false)}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
