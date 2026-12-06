@@ -116,11 +116,11 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   // Patient Tabs
   const [patientTab, setPatientTab] = useState<PatientTab>(
-    initialTab === "agendar" ? "agendar" : "historia"
+    initialTab === "agendar" ? "agendar" : "menu"
   );
 
   // Admin Tabs
-  const [adminTab, setAdminTab] = useState<AdminTab>("dashboard");
+  const [adminTab, setAdminTab] = useState<AdminTab>("menu");
   const [userSearch, setUserSearch] = useState("");
   const [abonoQuoteId, setAbonoQuoteId] = useState<string | null>(null);
   const [abonoAmount, setAbonoAmount] = useState("");
@@ -594,22 +594,32 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         {/* CASE B: VALIDATED PATIENT VIEW */}
         {patient && !isAdmin && (
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
-            {/* Patient Header + Horizontal Decorative Menu */}
-            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center shrink-0">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h2 className="font-extrabold text-slate-800 text-sm leading-tight">
-                      {patient.fullName}
-                    </h2>
-                    <p className="text-[11px] text-slate-500">
-                      C.I. {patient.cedula} • {patient.gmail}
-                    </p>
-                  </div>
+            {/* Patient Header */}
+            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-4 h-4" />
                 </div>
+                <div>
+                  <h2 className="font-extrabold text-slate-800 text-sm leading-tight">
+                    {patient.fullName}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    C.I. {patient.cedula} • {patient.gmail}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {patientTab !== "menu" && (
+                  <button
+                    type="button"
+                    onClick={() => setPatientTab("menu")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Menú Paciente
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActivePatientId(null)}
@@ -619,45 +629,52 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                   Salir
                 </button>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <DentalMenuButton
-                  label="Mi Historia"
-                  icon="tooth"
-                  gradient="from-pink-400 via-purple-400 to-sky-400"
-                  iconColor="text-pink-500"
-                  active={patientTab === "historia"}
-                  onClick={() => setPatientTab("historia")}
-                />
-                <DentalMenuButton
-                  label="Cotización"
-                  icon="quote"
-                  gradient="from-cyan-400 via-sky-400 to-indigo-400"
-                  iconColor="text-cyan-600"
-                  active={patientTab === "cotizacion"}
-                  onClick={() => setPatientTab("cotizacion")}
-                />
-                <DentalMenuButton
-                  label="Métodos de Pago"
-                  icon="payment"
-                  gradient="from-emerald-400 via-teal-400 to-cyan-400"
-                  iconColor="text-emerald-600"
-                  active={patientTab === "pagos"}
-                  onClick={() => setPatientTab("pagos")}
-                />
-                <DentalMenuButton
-                  label="Agendar Cita"
-                  icon="calendar"
-                  gradient="from-rose-400 via-pink-400 to-amber-300"
-                  iconColor="text-rose-500"
-                  active={patientTab === "agendar"}
-                  onClick={() => setPatientTab("agendar")}
-                />
-              </div>
             </div>
 
             {/* Scrollable Internal Panel */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
+              {patientTab === "menu" && (
+                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-10 shadow-sm flex flex-col items-center justify-center min-h-[380px] gap-6">
+                  <div className="text-center">
+                    <h3 className="text-xl font-extrabold text-slate-800">
+                      Menú del Paciente
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Selecciona un módulo para abrir su ventana
+                    </p>
+                  </div>
+                  <div className="w-full max-w-5xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <DentalMenuButton
+                      label="Mi Historia"
+                      icon="tooth"
+                      gradient="from-pink-400 via-purple-400 to-sky-400"
+                      iconColor="text-pink-500"
+                      onClick={() => setPatientTab("historia")}
+                    />
+                    <DentalMenuButton
+                      label="Cotización"
+                      icon="quote"
+                      gradient="from-cyan-400 via-sky-400 to-indigo-400"
+                      iconColor="text-cyan-600"
+                      onClick={() => setPatientTab("cotizacion")}
+                    />
+                    <DentalMenuButton
+                      label="Métodos de Pago"
+                      icon="payment"
+                      gradient="from-emerald-400 via-teal-400 to-cyan-400"
+                      iconColor="text-emerald-600"
+                      onClick={() => setPatientTab("pagos")}
+                    />
+                    <DentalMenuButton
+                      label="Agendar Cita"
+                      icon="calendar"
+                      gradient="from-rose-400 via-pink-400 to-amber-300"
+                      iconColor="text-rose-500"
+                      onClick={() => setPatientTab("agendar")}
+                    />
+                  </div>
+                </div>
+              )}
               {patientTab === "historia" && (
                 <div className="space-y-3">
                   <div className="bg-white border border-blue-100 rounded-xl p-3 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
@@ -1070,117 +1087,139 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         {/* CASE C: VALIDATED ADMINISTRATOR VIEW */}
         {isAdmin && (
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
-            {/* Admin Top Bar with Horizontal Decorative Menu (Logs & Usuarios at the end) */}
-            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Admin Top Bar */}
+            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {adminTab !== "menu" && (
+                  <button
+                    type="button"
+                    onClick={() => setAdminTab("menu")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Menú Principal
+                  </button>
+                )}
                 <span className="text-xs sm:text-sm font-extrabold text-slate-800">
                   Panel Odontológico — Centro Odontológico Emanuel.25
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-full">
-                    <ShieldCheck className="w-3.5 h-3.5" /> admin
-                  </span>
-                  <button
-                    type="button"
-                    onClick={resetDemoData}
-                    className="p-1.5 rounded-lg border border-sky-200 text-sky-700 hover:bg-sky-50"
-                    title="Reiniciar Demo"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={logoutAdmin}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    Salir
-                  </button>
-                </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                {(
-                  [
-                    {
-                      id: "dashboard",
-                      label: "Resumen",
-                      icon: "mirror",
-                      gradient: "from-pink-400 via-purple-400 to-sky-400",
-                      iconColor: "text-pink-500",
-                    },
-                    {
-                      id: "agenda",
-                      label: "Agenda",
-                      icon: "calendar",
-                      gradient: "from-cyan-400 via-sky-400 to-indigo-400",
-                      iconColor: "text-cyan-600",
-                    },
-                    {
-                      id: "pacientes",
-                      label: "Odontograma",
-                      icon: "tooth",
-                      gradient: "from-rose-400 via-pink-400 to-amber-300",
-                      iconColor: "text-rose-500",
-                    },
-                    {
-                      id: "presupuestos",
-                      label: "Cotización",
-                      icon: "quote",
-                      gradient: "from-sky-400 via-blue-400 to-purple-400",
-                      iconColor: "text-sky-600",
-                    },
-                    {
-                      id: "contabilidad",
-                      label: "Contabilidad",
-                      icon: "accounting",
-                      gradient: "from-amber-400 via-orange-400 to-rose-400",
-                      iconColor: "text-amber-600",
-                    },
-                    {
-                      id: "web",
-                      label: "Carrusel Home",
-                      icon: "carousel",
-                      gradient: "from-pink-400 via-rose-400 to-orange-300",
-                      iconColor: "text-pink-600",
-                    },
-                    {
-                      id: "logs",
-                      label: "Logs Sistema",
-                      icon: "logs",
-                      gradient: "from-teal-400 via-emerald-400 to-sky-400",
-                      iconColor: "text-teal-600",
-                    },
-                    {
-                      id: "usuarios",
-                      label: "Usuarios",
-                      icon: "users",
-                      gradient: "from-emerald-400 via-teal-400 to-cyan-400",
-                      iconColor: "text-emerald-600",
-                    },
-                  ] as Array<{
-                    id: AdminTab;
-                    label: string;
-                    icon: DentalIconName;
-                    gradient: string;
-                    iconColor: string;
-                  }>
-                ).map((m) => (
-                  <DentalMenuButton
-                    key={m.id}
-                    label={m.label}
-                    icon={m.icon}
-                    gradient={m.gradient}
-                    iconColor={m.iconColor}
-                    active={adminTab === m.id}
-                    onClick={() => setAdminTab(m.id)}
-                  />
-                ))}
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5" /> admin
+                </span>
+                <button
+                  type="button"
+                  onClick={resetDemoData}
+                  className="p-1.5 rounded-lg border border-sky-200 text-sky-700 hover:bg-sky-50"
+                  title="Reiniciar Demo"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={logoutAdmin}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Salir
+                </button>
               </div>
             </div>
 
             {/* Admin Scrollable Workspace */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
+              {adminTab === "menu" && (
+                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-10 shadow-sm flex flex-col items-center justify-center min-h-[400px] gap-6">
+                  <div className="text-center">
+                    <h2 className="text-xl font-extrabold text-slate-800">
+                      Menú del Consultorio
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Haz clic en cualquier botón para abrir la ventana del módulo
+                    </p>
+                  </div>
+
+                  {/* 4 buttons on top row + 4 buttons on bottom row */}
+                  <div className="w-full max-w-5xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {(
+                      [
+                        {
+                          id: "dashboard",
+                          label: "Resumen",
+                          icon: "mirror",
+                          gradient: "from-pink-400 via-purple-400 to-sky-400",
+                          iconColor: "text-pink-500",
+                        },
+                        {
+                          id: "agenda",
+                          label: "Agenda",
+                          icon: "calendar",
+                          gradient: "from-cyan-400 via-sky-400 to-indigo-400",
+                          iconColor: "text-cyan-600",
+                        },
+                        {
+                          id: "pacientes",
+                          label: "Odontograma",
+                          icon: "tooth",
+                          gradient: "from-rose-400 via-pink-400 to-amber-300",
+                          iconColor: "text-rose-500",
+                        },
+                        {
+                          id: "presupuestos",
+                          label: "Cotización",
+                          icon: "quote",
+                          gradient: "from-sky-400 via-blue-400 to-purple-400",
+                          iconColor: "text-sky-600",
+                        },
+                        {
+                          id: "contabilidad",
+                          label: "Contabilidad",
+                          icon: "accounting",
+                          gradient: "from-amber-400 via-orange-400 to-rose-400",
+                          iconColor: "text-amber-600",
+                        },
+                        {
+                          id: "web",
+                          label: "Carrusel Home",
+                          icon: "carousel",
+                          gradient: "from-pink-400 via-rose-400 to-orange-300",
+                          iconColor: "text-pink-600",
+                        },
+                        {
+                          id: "logs",
+                          label: "Logs Sistema",
+                          icon: "logs",
+                          gradient: "from-teal-400 via-emerald-400 to-sky-400",
+                          iconColor: "text-teal-600",
+                        },
+                        {
+                          id: "usuarios",
+                          label: "Usuarios",
+                          icon: "users",
+                          gradient: "from-emerald-400 via-teal-400 to-cyan-400",
+                          iconColor: "text-emerald-600",
+                        },
+                      ] as Array<{
+                        id: AdminTab;
+                        label: string;
+                        icon: DentalIconName;
+                        gradient: string;
+                        iconColor: string;
+                      }>
+                    ).map((m) => (
+                      <DentalMenuButton
+                        key={m.id}
+                        label={m.label}
+                        icon={m.icon}
+                        gradient={m.gradient}
+                        iconColor={m.iconColor}
+                        onClick={() => setAdminTab(m.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {adminTab === "usuarios" && (
                 <div className="bg-white border border-emerald-100 rounded-2xl p-5 shadow-xs space-y-4">
