@@ -464,23 +464,21 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                 <p className="text-xs text-slate-600">
                   {adminMode
                     ? "Ingresa tus credenciales de administrador del consultorio."
-                    : "Ingresa tu número de cédula o correo Gmail para consultar tu historial y agendar tu cita."}
+                    : "Ingresa con tu usuario creado o regístrate abajo para consultar tu historial y agendar tu cita."}
                 </p>
               </div>
 
               <form onSubmit={handleUnifiedLogin} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-1">
-                    {adminMode ? "Usuario Administrador" : "Cédula o Correo Gmail"}
+                    Usuario
                   </label>
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder={
-                      adminMode ? "Usuario" : "Ej: 25123456 o correo@gmail.com"
-                    }
+                    placeholder="Ingresa tu usuario"
                     className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300"
                   />
                 </div>
