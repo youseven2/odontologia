@@ -24,7 +24,7 @@ export function Navbar() {
           <img
             src="/logo-emanuel25.png"
             alt="Centro Odontológico Emanuel.25 - Dra. Maria Elena Bello"
-            className="h-11 sm:h-14 w-auto max-w-[210px] sm:max-w-none object-contain"
+            className="h-14 sm:h-20 w-auto max-w-[240px] sm:max-w-none object-contain"
           />
         </Link>
 
