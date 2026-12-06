@@ -6,6 +6,7 @@ import {
   Appointment,
   AppointmentStatus,
   ClinicDatabase,
+  DiscountPromo,
   LogModule,
   Patient,
   Payment,
@@ -68,6 +69,11 @@ interface ClinicContextValue {
     actor?: string
   ) => void;
   deleteShowcaseWork: (id: string, actor?: string) => void;
+  addDiscount: (
+    discount: Omit<DiscountPromo, "id" | "createdAt">,
+    actor?: string
+  ) => void;
+  deleteDiscount: (id: string, actor?: string) => void;
   resetDemoData: () => void;
 }
 
@@ -80,6 +86,7 @@ const EMPTY_DB: ClinicDatabase = {
   payments: [],
   accounting: [],
   showcaseWorks: [],
+  discounts: [],
   logs: [],
 };
 
@@ -92,7 +99,11 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        setDb(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (!parsed.discounts) {
+          parsed.discounts = createSeedDatabase().discounts;
+        }
+        setDb(parsed);
       } else {
         setDb(createSeedDatabase());
       }
@@ -520,6 +531,44 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const addDiscount = (
+    discount: Omit<DiscountPromo, "id" | "createdAt">,
+    actor = "admin"
+  ) => {
+    const newDisc: DiscountPromo = {
+      ...discount,
+      id: `disc-${Date.now()}`,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setDb((prev) => ({
+      ...prev,
+      discounts: [newDisc, ...prev.discounts],
+      logs: [
+        makeLog(
+          actor,
+          "Web",
+          "Descuento publicado",
+          `${newDisc.title} (${newDisc.badge})`
+        ),
+        ...prev.logs,
+      ],
+    }));
+  };
+
+  const deleteDiscount = (id: string, actor = "admin") => {
+    setDb((prev) => {
+      const target = prev.discounts.find((d) => d.id === id);
+      return {
+        ...prev,
+        discounts: prev.discounts.filter((d) => d.id !== id),
+        logs: [
+          makeLog(actor, "Web", "Descuento eliminado", target?.title ?? id),
+          ...prev.logs,
+        ],
+      };
+    });
+  };
+
   const resetDemoData = () => {
     const fresh = createSeedDatabase();
     setDb(fresh);
@@ -547,6 +596,8 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         addAccountingEntry,
         addShowcaseWork,
         deleteShowcaseWork,
+        addDiscount,
+        deleteDiscount,
         resetDemoData,
       }}
     >

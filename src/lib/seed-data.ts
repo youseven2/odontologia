@@ -500,6 +500,39 @@ export function createSeedDatabase(): ClinicDatabase {
     },
   ];
 
+  const discounts = [
+    {
+      id: "disc-1",
+      title: "Blanqueamiento LED + Profilaxis Ultrasónica",
+      badge: "30% OFF",
+      description:
+        "Limpieza profunda con ultrasonido más sesión de aclaramiento dental LED de consultorio.",
+      validUntil: addDays(today, 20),
+      specialty: "Estética Dental",
+      createdAt: todayStr,
+    },
+    {
+      id: "disc-2",
+      title: "Evaluación de Ortodoncia + Escaneo 3D",
+      badge: "2x1",
+      description:
+        "Consulta especializada con diagnóstico digital y plan de ortodoncia estética sin inicial.",
+      validUntil: addDays(today, 30),
+      specialty: "Ortodoncia",
+      createdAt: todayStr,
+    },
+    {
+      id: "disc-3",
+      title: "Pack Familiar: 2 Resinas Estéticas",
+      badge: "20% OFF",
+      description:
+        "Restauraciones libres de metal con resina nanohíbrida de alta durabilidad.",
+      validUntil: addDays(today, 15),
+      specialty: "Rehabilitación Oral",
+      createdAt: todayStr,
+    },
+  ];
+
   const logs = [
     {
       id: "log-1",
@@ -542,6 +575,7 @@ export function createSeedDatabase(): ClinicDatabase {
     payments,
     accounting,
     showcaseWorks,
+    discounts,
     logs,
   };
 }

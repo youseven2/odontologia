@@ -2,50 +2,57 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Calendar, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { Home, ShieldCheck } from "lucide-react";
 
 export function Navbar() {
   const pathname = usePathname();
-
-  const navLink = (href: string, label: string, icon: React.ReactNode) => {
-    const active = pathname === href;
-    return (
-      <Link
-        href={href}
-        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
-          active
-            ? "bg-teal-600 text-white shadow-sm"
-            : "text-slate-600 hover:text-teal-700 hover:bg-teal-50"
-        }`}
-      >
-        {icon}
-        <span>{label}</span>
-      </Link>
-    );
-  };
+  const isHome = pathname === "/";
+  const isPortal =
+    pathname.startsWith("/portal") ||
+    pathname.startsWith("/paciente") ||
+    pathname.startsWith("/admin");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <header className="shrink-0 h-14 border-b border-blue-100 bg-white/95 backdrop-blur-md z-40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-bold shadow-sm">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-pink-500 flex items-center justify-center text-white font-bold shadow-sm text-sm">
             🦷
           </div>
           <div>
-            <span className="font-bold text-slate-900 tracking-tight text-lg block leading-none">
+            <span className="font-extrabold text-blue-950 tracking-tight text-base block leading-none">
               OdontoCare
             </span>
-            <span className="text-[11px] text-teal-700 font-medium">
-              Sistema Odontológico
+            <span className="text-[10px] text-pink-600 font-semibold">
+              Clínica Odontológica Integral
             </span>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          {navLink("/", "Inicio y Trabajos", <Sparkles className="w-4 h-4" />)}
-          {navLink("/paciente", "Portal Paciente", <UserCheck className="w-4 h-4" />)}
-          {navLink("/paciente?tab=agendar", "Agendar Cita", <Calendar className="w-4 h-4" />)}
-          {navLink("/admin", "Consultorio (Admin)", <ShieldCheck className="w-4 h-4" />)}
+        <nav className="flex items-center gap-2">
+          <Link
+            href="/"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+              isHome
+                ? "bg-blue-600 text-white shadow-xs"
+                : "text-blue-900 hover:bg-blue-50"
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>Home</span>
+          </Link>
+
+          <Link
+            href="/portal"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+              isPortal
+                ? "bg-pink-500 text-white shadow-xs"
+                : "bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Portal (Paciente / Admin)</span>
+          </Link>
         </nav>
       </div>
     </header>

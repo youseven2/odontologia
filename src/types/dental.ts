@@ -136,6 +136,16 @@ export interface ShowcaseWork {
   createdAt: string;
 }
 
+export interface DiscountPromo {
+  id: string;
+  title: string;
+  badge: string; // e.g. "25% OFF"
+  description: string;
+  validUntil: string;
+  specialty: string;
+  createdAt: string;
+}
+
 export type LogModule =
   | "Auth"
   | "Agenda"
@@ -164,5 +174,6 @@ export interface ClinicDatabase {
   payments: Payment[];
   accounting: AccountingEntry[];
   showcaseWorks: ShowcaseWork[];
+  discounts: DiscountPromo[];
   logs: SystemLog[];
 }

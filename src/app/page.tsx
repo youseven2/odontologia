@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { useClinic } from "@/context/ClinicContext";
@@ -9,251 +9,331 @@ import {
   ArrowRight,
   CalendarCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   CreditCard,
   FileText,
-  Mail,
   MapPin,
   MessageCircle,
+  Pause,
+  Percent,
   Phone,
-  ShieldCheck,
+  Play,
   Sparkles,
   Stethoscope,
 } from "lucide-react";
 
-const SPECIALTIES = [
-  "Todos",
-  "Estética Dental",
-  "Implantología",
-  "Ortodoncia",
-  "Endodoncia",
-  "Rehabilitación Oral",
-] as const;
+type CarouselFilter = "todos" | "trabajos" | "descuentos";
 
 export default function HomePage() {
   const { db } = useClinic();
-  const [filter, setFilter] = useState<string>("Todos");
+  const [filter, setFilter] = useState<CarouselFilter>("todos");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
 
-  const works =
-    filter === "Todos"
-      ? db.showcaseWorks
-      : db.showcaseWorks.filter((w) => w.specialty === filter);
+  const slides = useMemo(() => {
+    const workSlides = db.showcaseWorks.map((w) => ({
+      kind: "trabajo" as const,
+      id: w.id,
+      badge: w.specialty,
+      title: w.title,
+      subtitle: `${w.teethInvolved} • Paciente ${w.patientInitials}`,
+      description: w.summary,
+      detailA: `Antes: ${w.beforeNote}`,
+      detailB: `Después: ${w.afterNote}`,
+      footer: `Duración: ${w.duration}`,
+    }));
+
+    const discountSlides = db.discounts.map((d) => ({
+      kind: "descuento" as const,
+      id: d.id,
+      badge: d.badge,
+      title: d.title,
+      subtitle: `${d.specialty} • Promoción Activa`,
+      description: d.description,
+      detailA: "Aplica al agendar desde el Portal del Paciente",
+      detailB: "Cotización y reserva en línea sin costo adicional",
+      footer: `Válido hasta: ${d.validUntil}`,
+    }));
+
+    if (filter === "trabajos") return workSlides;
+    if (filter === "descuentos") return discountSlides;
+    // Interleave trabajos and descuentos
+    const mixed = [];
+    const max = Math.max(workSlides.length, discountSlides.length);
+    for (let i = 0; i < max; i++) {
+      if (discountSlides[i]) mixed.push(discountSlides[i]);
+      if (workSlides[i]) mixed.push(workSlides[i]);
+    }
+    return mixed;
+  }, [db.showcaseWorks, db.discounts, filter]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [filter]);
+
+  useEffect(() => {
+    if (!isPlaying || slides.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [isPlaying, slides.length]);
+
+  const currentSlide = slides[activeIndex] ?? slides[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="h-dvh overflow-hidden flex flex-col bg-gradient-to-br from-white via-blue-50/60 to-pink-50/70">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,_#2dd4bf,_transparent_50%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs font-semibold">
+      {/* Main Single-Window Viewport */}
+      <main className="flex-1 overflow-hidden max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full items-center">
+          {/* Left Hero Column */}
+          <div className="lg:col-span-5 space-y-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-100 border border-pink-200 text-pink-700 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
-              Plataforma Odontológica Digital 24/7
+              Odontología Digital • Blanco, Azul & Rosa
             </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-              Tu sonrisa en manos expertas, con{" "}
-              <span className="text-teal-300">historial clínico y citas en línea</span>
+
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-blue-950 tracking-tight leading-tight">
+              Tu sonrisa cuidada con{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-pink-500">
+                precisión y calidez
+              </span>
             </h1>
-            <p className="text-slate-300 text-base sm:text-lg max-w-2xl">
-              Consulta tu odontograma interactivo con tu número de cédula o Gmail,
-              agenda tu cita por hora, sincronízala con Google Calendar, descarga tus
-              presupuestos y recibos en PDF y gestiona tus pagos fácilmente.
+
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Accede al <strong>Portal Único</strong> para validar tu perfil como{" "}
+              <span className="text-blue-700 font-semibold">Paciente</span> (historial,
+              odontograma, cotizaciones, pagos y agenda verde/rojo) o{" "}
+              <span className="text-pink-600 font-semibold">Administrador</span> del
+              consultorio.
             </p>
 
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap gap-2.5">
               <Link
-                href="/paciente"
-                className="inline-flex items-center gap-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-6 py-3.5 rounded-xl shadow-lg transition-all"
+                href="/portal"
+                className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-pink-500 hover:opacity-95 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-md transition-all"
               >
-                <Stethoscope className="w-5 h-5" />
-                Consultar mi Historial (Cédula / Gmail)
-              </Link>
-              <Link
-                href="/paciente?tab=agendar"
-                className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-5 py-3.5 rounded-xl transition-all"
-              >
-                <CalendarCheck className="w-5 h-5" />
-                Solicitar Cita
-              </Link>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-2 text-teal-200 hover:text-white px-4 py-3.5 text-sm font-medium"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                Acceso Consultorio
+                Ingresar al Portal Único
                 <ArrowRight className="w-4 h-4" />
               </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-2">
-              <Stethoscope className="w-7 h-7 text-teal-300" />
-              <h3 className="font-bold text-white">Odontograma Visual</h3>
-              <p className="text-xs text-slate-300">
-                Identifica cada pieza dental a reparar, su diagnóstico y avance.
-              </p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-2">
-              <CalendarCheck className="w-7 h-7 text-cyan-300" />
-              <h3 className="font-bold text-white">Agenda + Gmail</h3>
-              <p className="text-xs text-slate-300">
-                Citas ordenadas por hora con sincronización directa a Google Calendar.
-              </p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-2">
-              <FileText className="w-7 h-7 text-emerald-300" />
-              <h3 className="font-bold text-white">Presupuestos PDF</h3>
-              <p className="text-xs text-slate-300">
-                Descarga tus cotizaciones, órdenes y recibos oficiales en PDF.
-              </p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 space-y-2">
-              <CreditCard className="w-7 h-7 text-amber-300" />
-              <h3 className="font-bold text-white">Pagos y Abonos</h3>
-              <p className="text-xs text-slate-300">
-                Gestiona el pago de tu presupuesto en cuotas o de contado.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Completed Dental Works Showcase */}
-      <section id="trabajos" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
-              Portafolio Clínico
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-              Trabajos Realizados
-            </h2>
-            <p className="text-slate-600 text-sm mt-1 max-w-xl">
-              Casos reales documentados por nuestro equipo de especialistas en estética,
-              implantología, ortodoncia y rehabilitación oral.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {SPECIALTIES.map((sp) => (
-              <button
-                key={sp}
-                type="button"
-                onClick={() => setFilter(sp)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  filter === sp
-                    ? "bg-teal-600 text-white shadow-xs"
-                    : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
-                }`}
+              <a
+                href={`https://wa.me/${CLINIC_INFO.whatsapp}?text=${encodeURIComponent(
+                  "Hola, deseo información sobre citas y promociones."
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 bg-white border border-blue-200 hover:border-pink-300 text-blue-900 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-xs"
               >
-                {sp}
-              </button>
-            ))}
-          </div>
-        </div>
+                <MessageCircle className="w-4 h-4 text-pink-500" />
+                WhatsApp
+              </a>
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {works.map((work) => (
-            <article
-              key={work.id}
-              className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col"
-            >
-              <div
-                className={`bg-gradient-to-r ${work.accentColor} p-5 text-white flex items-center justify-between`}
-              >
-                <div>
-                  <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full mb-2">
-                    {work.specialty}
-                  </span>
-                  <h3 className="text-lg font-bold leading-snug">{work.title}</h3>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <div className="bg-white border border-blue-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <Stethoscope className="w-4 h-4" />
                 </div>
-                <div className="text-right text-xs bg-black/15 px-3 py-2 rounded-xl shrink-0">
-                  <div className="font-bold">{work.teethInvolved}</div>
-                  <div className="opacity-85">Paciente {work.patientInitials}</div>
+                <div>
+                  <div className="text-xs font-bold text-blue-950">Odontograma</div>
+                  <div className="text-[11px] text-slate-500">Por Cédula / Gmail</div>
                 </div>
               </div>
+              <div className="bg-white border border-pink-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0">
+                  <CalendarCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-blue-950">Agenda Viva</div>
+                  <div className="text-[11px] text-slate-500">Verde disp. / Rojo ocup.</div>
+                </div>
+              </div>
+              <div className="bg-white border border-pink-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-blue-950">Cotizaciones PDF</div>
+                  <div className="text-[11px] text-slate-500">Descarga inmediata</div>
+                </div>
+              </div>
+              <div className="bg-white border border-blue-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-blue-950">Métodos de Pago</div>
+                  <div className="text-[11px] text-slate-500">Abonos y recibos</div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-              <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                <p className="text-sm text-slate-700">{work.summary}</p>
+          {/* Right Rotating Carousel Column */}
+          <div className="lg:col-span-7 bg-white border border-blue-100 rounded-3xl p-5 shadow-lg flex flex-col justify-between h-[430px] sm:h-[450px]">
+            {/* Carousel Top Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-1.5">
+                {(
+                  [
+                    { id: "todos", label: "Todo (Rotativo)" },
+                    { id: "trabajos", label: "Trabajos Realizados" },
+                    { id: "descuentos", label: "Descuentos" },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFilter(f.id)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                      filter === f.id
+                        ? f.id === "descuentos"
+                          ? "bg-pink-500 text-white"
+                          : "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-blue-50"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-100">
-                    <span className="font-bold text-rose-800 block mb-1">
-                      Diagnóstico Inicial (Antes)
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  title={isPlaying ? "Pausar carrusel" : "Reanudar carrusel"}
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-800"
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)
+                  }
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-800"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % slides.length)}
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-blue-800"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Active Slide */}
+            {currentSlide ? (
+              <div className="flex-1 flex flex-col justify-between py-3 overflow-hidden">
+                <div
+                  className={`rounded-2xl p-5 text-white shadow-sm ${
+                    currentSlide.kind === "descuento"
+                      ? "bg-gradient-to-r from-pink-500 via-rose-500 to-blue-600"
+                      : "bg-gradient-to-r from-blue-700 via-blue-600 to-pink-500"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider bg-white/25 px-2.5 py-0.5 rounded-full">
+                      {currentSlide.kind === "descuento" ? (
+                        <Percent className="w-3 h-3" />
+                      ) : (
+                        <Sparkles className="w-3 h-3" />
+                      )}
+                      {currentSlide.kind === "descuento"
+                        ? `DESCUENTO • ${currentSlide.badge}`
+                        : `TRABAJO • ${currentSlide.badge}`}
                     </span>
-                    <p className="text-rose-900/80">{work.beforeNote}</p>
+                    <span className="text-xs font-semibold opacity-90">
+                      {activeIndex + 1} / {slides.length}
+                    </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                    <span className="font-bold text-emerald-800 flex items-center gap-1 mb-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Resultado Clínico (Después)
+                  <h2 className="text-lg sm:text-xl font-extrabold leading-snug">
+                    {currentSlide.title}
+                  </h2>
+                  <p className="text-xs text-white/90 mt-1">{currentSlide.subtitle}</p>
+                </div>
+
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-3 px-1">
+                  {currentSlide.description}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-100 text-blue-950">
+                    <span className="font-bold block mb-0.5 text-blue-700">
+                      {currentSlide.kind === "descuento" ? "Beneficio" : "Diagnóstico"}
                     </span>
-                    <p className="text-emerald-900/80">{work.afterNote}</p>
+                    <span className="line-clamp-2">{currentSlide.detailA}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-pink-50/80 border border-pink-100 text-pink-950">
+                    <span className="font-bold flex items-center gap-1 mb-0.5 text-pink-700">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {currentSlide.kind === "descuento" ? "Disponibilidad" : "Resultado"}
+                    </span>
+                    <span className="line-clamp-2">{currentSlide.detailB}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-teal-600" />
-                    Duración: <strong className="text-slate-700">{work.duration}</strong>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
+                    <Clock className="w-3.5 h-3.5 text-blue-600" />
+                    {currentSlide.footer}
                   </span>
                   <Link
-                    href="/paciente?tab=agendar"
-                    className="text-teal-700 font-semibold hover:underline inline-flex items-center gap-1"
+                    href="/portal"
+                    className="font-bold text-pink-600 hover:text-pink-700 inline-flex items-center gap-1"
                   >
-                    Solicitar evaluación <ArrowRight className="w-3.5 h-3.5" />
+                    Agendar / Aprovechar <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-sm text-slate-400">
+                No hay elementos publicados en esta categoría.
+              </div>
+            )}
 
-      {/* Footer */}
-      <footer className="mt-auto bg-slate-900 text-slate-300 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
-          <div>
-            <h4 className="font-bold text-white text-base mb-2">{CLINIC_INFO.name}</h4>
-            <p className="text-slate-400 text-xs leading-relaxed">
-              {CLINIC_INFO.tagline}. Atención personalizada con historia clínica
-              digital, odontograma interactivo y recordatorios automáticos.
-            </p>
-          </div>
-          <div className="space-y-2 text-xs">
-            <h4 className="font-bold text-white text-sm mb-2">Contacto y Ubicación</h4>
-            <p className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-teal-400 shrink-0" />
-              {CLINIC_INFO.address}
-            </p>
-            <p className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-teal-400 shrink-0" />
-              {CLINIC_INFO.phone}
-            </p>
-            <p className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-teal-400 shrink-0" />
-              {CLINIC_INFO.email}
-            </p>
-          </div>
-          <div className="space-y-2 text-xs">
-            <h4 className="font-bold text-white text-sm mb-2">Horarios y WhatsApp</h4>
-            <p>{CLINIC_INFO.hours}</p>
-            <a
-              href={`https://wa.me/${CLINIC_INFO.whatsapp}?text=${encodeURIComponent(
-                "Hola, deseo información sobre una cita odontológica."
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 mt-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg transition-colors"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Escribir por WhatsApp
-            </a>
+            {/* Dots */}
+            <div className="flex items-center justify-center gap-1.5 pt-1">
+              {slides.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Slide ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === activeIndex
+                      ? "w-6 bg-gradient-to-r from-blue-600 to-pink-500"
+                      : "w-2 bg-slate-200 hover:bg-blue-200"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
+      </main>
+
+      {/* Compact Single-Line Footer */}
+      <footer className="shrink-0 h-10 bg-white border-t border-blue-100 px-4 sm:px-6 flex items-center justify-between text-[11px] text-slate-500">
+        <span className="flex items-center gap-1.5 truncate">
+          <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+          <span className="truncate">{CLINIC_INFO.address}</span>
+        </span>
+        <span className="hidden sm:flex items-center gap-3 shrink-0">
+          <span className="flex items-center gap-1">
+            <Phone className="w-3.5 h-3.5 text-blue-600" />
+            {CLINIC_INFO.phone}
+          </span>
+          <span>•</span>
+          <span>{CLINIC_INFO.hours}</span>
+        </span>
       </footer>
     </div>
   );
