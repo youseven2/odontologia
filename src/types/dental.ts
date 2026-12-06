@@ -21,6 +21,8 @@ export interface ToothRecord {
   updatedAt: string;
 }
 
+export type PatientAccountStatus = "activo" | "pausado" | "anulado";
+
 export interface Patient {
   id: string;
   cedula: string;
@@ -31,6 +33,7 @@ export interface Patient {
   address: string;
   allergies: string;
   medicalNotes: string;
+  accountStatus?: PatientAccountStatus;
   createdAt: string;
   odontogram: Record<number, ToothRecord>;
 }

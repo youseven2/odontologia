@@ -9,6 +9,7 @@ import {
   DiscountPromo,
   LogModule,
   Patient,
+  PatientAccountStatus,
   Payment,
   PaymentMethod,
   Quote,
@@ -33,6 +34,12 @@ interface ClinicContextValue {
     data: Omit<Patient, "id" | "createdAt" | "odontogram">,
     actor?: string
   ) => Patient;
+  updatePatientStatus: (
+    patientId: string,
+    status: PatientAccountStatus,
+    actor?: string
+  ) => void;
+  deletePatient: (patientId: string, actor?: string) => void;
   updateTooth: (
     patientId: string,
     toothNumber: number,
@@ -208,6 +215,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     }
     const newPatient: Patient = {
       ...data,
+      accountStatus: data.accountStatus ?? "activo",
       id: `pat-${Date.now()}`,
       createdAt: now,
       odontogram,
@@ -226,6 +234,50 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
       ],
     }));
     return newPatient;
+  };
+
+  const updatePatientStatus = (
+    patientId: string,
+    status: PatientAccountStatus,
+    actor = "admin"
+  ) => {
+    setDb((prev) => {
+      const target = prev.patients.find((p) => p.id === patientId);
+      return {
+        ...prev,
+        patients: prev.patients.map((p) =>
+          p.id === patientId ? { ...p, accountStatus: status } : p
+        ),
+        logs: [
+          makeLog(
+            actor,
+            "Pacientes",
+            `Estado de usuario: ${status}`,
+            `${target?.fullName ?? patientId} (C.I. ${target?.cedula ?? "-"}) -> ${status}`
+          ),
+          ...prev.logs,
+        ],
+      };
+    });
+  };
+
+  const deletePatient = (patientId: string, actor = "admin") => {
+    setDb((prev) => {
+      const target = prev.patients.find((p) => p.id === patientId);
+      return {
+        ...prev,
+        patients: prev.patients.filter((p) => p.id !== patientId),
+        logs: [
+          makeLog(
+            actor,
+            "Pacientes",
+            "Usuario eliminado",
+            `${target?.fullName ?? patientId} (C.I. ${target?.cedula ?? "-"}) eliminado del sistema.`
+          ),
+          ...prev.logs,
+        ],
+      };
+    });
   };
 
   const updateTooth = (
@@ -586,6 +638,8 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         addLog,
         findPatientByIdentifier,
         addPatient,
+        updatePatientStatus,
+        deletePatient,
         updateTooth,
         addAppointment,
         updateAppointmentStatus,

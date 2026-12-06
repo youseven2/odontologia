@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Odontogram } from "@/components/Odontogram";
+import { DentalMenuButton, DentalIconName } from "@/components/DentalMenuButton";
 import { useClinic } from "@/context/ClinicContext";
 import { CONDITION_META, DOCTORS, TIME_SLOTS } from "@/lib/dental-constants";
 import {
@@ -26,6 +27,8 @@ import {
 } from "@/types/dental";
 import {
   Activity,
+  ArrowLeft,
+  Ban,
   BarChart3,
   Calendar,
   CalendarDays,
@@ -43,6 +46,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  PauseCircle,
   Percent,
   Plus,
   RefreshCw,
@@ -58,11 +62,13 @@ import {
   Users,
 } from "lucide-react";
 
-type PatientTab = "historia" | "cotizacion" | "pagos" | "agendar";
+type PatientTab = "menu" | "historia" | "cotizacion" | "pagos" | "agendar";
 type AdminTab =
+  | "menu"
   | "dashboard"
   | "agenda"
   | "pacientes"
+  | "usuarios"
   | "presupuestos"
   | "contabilidad"
   | "web"
@@ -76,6 +82,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
     logoutAdmin,
     findPatientByIdentifier,
     addPatient,
+    updatePatientStatus,
+    deletePatient,
     updateTooth,
     addAppointment,
     updateAppointmentStatus,
@@ -108,11 +116,12 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   // Patient Tabs
   const [patientTab, setPatientTab] = useState<PatientTab>(
-    initialTab === "agendar" ? "agendar" : "historia"
+    initialTab === "agendar" ? "agendar" : "menu"
   );
 
   // Admin Tabs
-  const [adminTab, setAdminTab] = useState<AdminTab>("dashboard");
+  const [adminTab, setAdminTab] = useState<AdminTab>("menu");
+  const [userSearch, setUserSearch] = useState("");
 
   // Dates (SSR-safe)
   const [todayStr, setTodayStr] = useState("2026-12-06");
@@ -338,6 +347,13 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
     // 2. Check if Patient (Cédula or Gmail)
     const found = findPatientByIdentifier(idClean);
     if (found) {
+      const status = found.accountStatus ?? "activo";
+      if (status !== "activo") {
+        setAuthError(
+          `Tu usuario se encuentra ${status.toUpperCase()}. Comunícate con el consultorio para reactivarlo.`
+        );
+        return;
+      }
       setActivePatientId(found.id);
       setAuthError("");
       return;
@@ -591,49 +607,21 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    {
-                      id: "historia",
-                      label: "Mi Historia",
-                      icon: <Stethoscope className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      id: "cotizacion",
-                      label: "Cotización",
-                      icon: <FileText className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      id: "pagos",
-                      label: "Métodos de Pago",
-                      icon: <CreditCard className="w-3.5 h-3.5" />,
-                    },
-                    {
-                      id: "agendar",
-                      label: "Agendar Cita",
-                      icon: <Calendar className="w-3.5 h-3.5" />,
-                    },
-                  ] as const
-                ).map((t) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {patientTab !== "menu" && (
                   <button
-                    key={t.id}
                     type="button"
-                    onClick={() => setPatientTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                      patientTab === t.id
-                        ? "bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 shadow-xs"
-                        : "bg-sky-50 text-slate-700 hover:bg-pink-50 hover:text-pink-700"
-                    }`}
+                    onClick={() => setPatientTab("menu")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
                   >
-                    {t.icon}
-                    <span>{t.label}</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Menú Paciente
                   </button>
-                ))}
+                )}
                 <button
                   type="button"
                   onClick={() => setActivePatientId(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Salir
@@ -643,6 +631,48 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
             {/* Scrollable Internal Panel */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
+              {patientTab === "menu" && (
+                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-center min-h-[360px] gap-6">
+                  <div className="text-center">
+                    <h3 className="text-lg font-extrabold text-slate-800">
+                      Menú del Paciente
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Selecciona el módulo odontológico que deseas consultar
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                    <DentalMenuButton
+                      label="Mi Historia"
+                      icon="tooth"
+                      gradient="from-pink-400 via-purple-400 to-sky-400"
+                      iconColor="text-pink-500"
+                      onClick={() => setPatientTab("historia")}
+                    />
+                    <DentalMenuButton
+                      label="Cotización"
+                      icon="quote"
+                      gradient="from-cyan-400 via-sky-400 to-indigo-400"
+                      iconColor="text-cyan-600"
+                      onClick={() => setPatientTab("cotizacion")}
+                    />
+                    <DentalMenuButton
+                      label="Métodos de Pago"
+                      icon="payment"
+                      gradient="from-emerald-400 via-teal-400 to-cyan-400"
+                      iconColor="text-emerald-600"
+                      onClick={() => setPatientTab("pagos")}
+                    />
+                    <DentalMenuButton
+                      label="Agendar Cita"
+                      icon="calendar"
+                      gradient="from-rose-400 via-pink-400 to-amber-300"
+                      iconColor="text-rose-500"
+                      onClick={() => setPatientTab("agendar")}
+                    />
+                  </div>
+                </div>
+              )}
               {patientTab === "historia" && (
                 <div className="space-y-3">
                   <div className="bg-white border border-blue-100 rounded-xl p-3 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
@@ -1057,32 +1087,20 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
             {/* Admin Top Bar */}
             <div className="shrink-0 bg-white border border-blue-100 rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1">
-                {(
-                  [
-                    { id: "dashboard", label: "Resumen", icon: <BarChart3 className="w-3.5 h-3.5" /> },
-                    { id: "agenda", label: "Agenda", icon: <CalendarDays className="w-3.5 h-3.5" /> },
-                    { id: "pacientes", label: "Odontograma", icon: <Users className="w-3.5 h-3.5" /> },
-                    { id: "presupuestos", label: "Presupuestos PDF", icon: <FileText className="w-3.5 h-3.5" /> },
-                    { id: "contabilidad", label: "Contabilidad", icon: <DollarSign className="w-3.5 h-3.5" /> },
-                    { id: "web", label: "Carrusel Home", icon: <Sparkles className="w-3.5 h-3.5" /> },
-                    { id: "logs", label: "Logs", icon: <Activity className="w-3.5 h-3.5" /> },
-                  ] as const
-                ).map((item) => (
+              <div className="flex items-center gap-2">
+                {adminTab !== "menu" && (
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => setAdminTab(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                      adminTab === item.id
-                        ? "bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900"
-                        : "text-slate-700 hover:bg-sky-50"
-                    }`}
+                    onClick={() => setAdminTab("menu")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
                   >
-                    {item.icon}
-                    <span>{item.label}</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Menú Principal
                   </button>
-                ))}
+                )}
+                <span className="text-xs sm:text-sm font-extrabold text-slate-800">
+                  {adminTab === "menu" ? "Menú del Consultorio" : `Módulo: ${adminTab.toUpperCase()}`}
+                </span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1110,6 +1128,204 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
             {/* Admin Scrollable Workspace */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
+              {adminTab === "menu" && (
+                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-center min-h-[380px] gap-6">
+                  <div className="text-center">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-800">
+                      Panel de Control Odontológico
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Selecciona un módulo para gestionar el consultorio
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                    {(
+                      [
+                        {
+                          id: "dashboard",
+                          label: "Resumen",
+                          icon: "mirror",
+                          gradient: "from-pink-400 via-purple-400 to-sky-400",
+                          iconColor: "text-pink-500",
+                        },
+                        {
+                          id: "usuarios",
+                          label: "Usuarios",
+                          icon: "users",
+                          gradient: "from-emerald-400 via-teal-400 to-cyan-400",
+                          iconColor: "text-emerald-600",
+                        },
+                        {
+                          id: "agenda",
+                          label: "Agenda",
+                          icon: "calendar",
+                          gradient: "from-cyan-400 via-sky-400 to-indigo-400",
+                          iconColor: "text-cyan-600",
+                        },
+                        {
+                          id: "pacientes",
+                          label: "Odontograma",
+                          icon: "tooth",
+                          gradient: "from-rose-400 via-pink-400 to-amber-300",
+                          iconColor: "text-rose-500",
+                        },
+                        {
+                          id: "presupuestos",
+                          label: "Presupuestos PDF",
+                          icon: "quote",
+                          gradient: "from-sky-400 via-blue-400 to-purple-400",
+                          iconColor: "text-sky-600",
+                        },
+                        {
+                          id: "contabilidad",
+                          label: "Contabilidad",
+                          icon: "accounting",
+                          gradient: "from-amber-400 via-orange-400 to-rose-400",
+                          iconColor: "text-amber-600",
+                        },
+                        {
+                          id: "web",
+                          label: "Carrusel Home",
+                          icon: "carousel",
+                          gradient: "from-pink-400 via-rose-400 to-orange-300",
+                          iconColor: "text-pink-600",
+                        },
+                        {
+                          id: "logs",
+                          label: "Logs Sistema",
+                          icon: "logs",
+                          gradient: "from-teal-400 via-emerald-400 to-sky-400",
+                          iconColor: "text-teal-600",
+                        },
+                      ] as Array<{
+                        id: AdminTab;
+                        label: string;
+                        icon: DentalIconName;
+                        gradient: string;
+                        iconColor: string;
+                      }>
+                    ).map((m) => (
+                      <DentalMenuButton
+                        key={m.id}
+                        label={m.label}
+                        icon={m.icon}
+                        gradient={m.gradient}
+                        iconColor={m.iconColor}
+                        onClick={() => setAdminTab(m.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {adminTab === "usuarios" && (
+                <div className="bg-white border border-emerald-100 rounded-2xl p-5 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-extrabold text-slate-800 text-base">
+                        Gestión de Usuarios Creados ({db.patients.length})
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Verifica el estado de cada usuario, actívalo, páusalo, anúlalo o elimínalo.
+                      </p>
+                    </div>
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Buscar usuario, cédula o Gmail..."
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-sky-200 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {db.patients
+                      .filter((p) => {
+                        const q = userSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          p.fullName.toLowerCase().includes(q) ||
+                          p.cedula.toLowerCase().includes(q) ||
+                          p.gmail.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => {
+                        const st = u.accountStatus ?? "activo";
+                        return (
+                          <div
+                            key={u.id}
+                            className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-extrabold text-slate-800 text-sm">
+                                  {u.fullName}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                                    st === "activo"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : st === "pausado"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-rose-100 text-rose-800"
+                                  }`}
+                                >
+                                  {st}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600">
+                                Usuario / C.I.: <strong>{u.cedula}</strong> • Gmail:{" "}
+                                <strong>{u.gmail}</strong> • Tel: +{u.phone}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => updatePatientStatus(u.id, "activo")}
+                                disabled={st === "activo"}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 disabled:opacity-40"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Activar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updatePatientStatus(u.id, "pausado")}
+                                disabled={st === "pausado"}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 disabled:opacity-40"
+                              >
+                                <PauseCircle className="w-3.5 h-3.5" />
+                                Pausar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updatePatientStatus(u.id, "anulado")}
+                                disabled={st === "anulado"}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 disabled:opacity-40"
+                              >
+                                <Ban className="w-3.5 h-3.5" />
+                                Anular
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deletePatient(u.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-200 hover:bg-rose-600 hover:text-white text-slate-700 transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Eliminar
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
               {adminTab === "dashboard" && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
