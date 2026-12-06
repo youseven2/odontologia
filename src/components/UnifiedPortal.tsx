@@ -517,7 +517,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
                 <div>
                   <label className="block text-xs font-bold text-pink-600 mb-1">
-                    {adminMode ? "Contraseña" : "Contraseña (123456 si es tu primer ingreso)"}
+                    Contraseña
                   </label>
                   <input
                     type="password"
