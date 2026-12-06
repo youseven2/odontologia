@@ -94,6 +94,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   // Unified Login State (validates Paciente OR Admin)
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [adminMode, setAdminMode] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [activePatientId, setActivePatientId] = useState<string | null>(null);
@@ -440,49 +441,62 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
       <main className="flex-1 lg:overflow-hidden max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col">
         {/* CASE A: NOT AUTHENTICATED -> UNIFIED VALIDATION SCREEN */}
         {!isAdmin && !patient && (
-          <div className="flex-1 overflow-y-auto flex items-center justify-center">
-            <div className="w-full max-w-lg bg-white border border-blue-100 rounded-3xl p-6 sm:p-7 shadow-lg space-y-5">
-              <div className="text-center space-y-1.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center mx-auto shadow-xs">
+          <div className="flex-1 flex items-center justify-center overflow-y-auto py-4">
+            <div className="w-full max-w-md bg-white/95 border border-emerald-100 rounded-3xl p-6 sm:p-8 shadow-lg space-y-5 my-auto">
+              <div className="text-center space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !adminMode;
+                    setAdminMode(next);
+                    setAuthError("");
+                    setIdentifier(next ? "admin" : "");
+                    setPassword("");
+                  }}
+                  title="Portal de Acceso"
+                  className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center mx-auto shadow-xs hover:scale-105 transition-transform cursor-pointer"
+                >
                   <KeyRound className="w-6 h-6" />
-                </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-blue-950">
-                  Portal Único de Acceso
+                </button>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-800">
+                  {adminMode ? "Acceso Administrativo" : "Portal del Paciente"}
                 </h1>
                 <p className="text-xs text-slate-600">
-                  El sistema valida automáticamente si ingresas como{" "}
-                  <strong className="text-blue-700">Paciente</strong> (Cédula o Gmail) o{" "}
-                  <strong className="text-pink-600">Administrador</strong> (`admin` + clave).
+                  {adminMode
+                    ? "Ingresa tus credenciales de administrador del consultorio."
+                    : "Ingresa tu número de cédula o correo Gmail para consultar tu historial y agendar tu cita."}
                 </p>
               </div>
 
-              <form onSubmit={handleUnifiedLogin} className="space-y-3">
+              <form onSubmit={handleUnifiedLogin} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-blue-950 mb-1">
-                    Cédula, Correo Gmail o Usuario Admin
+                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                    {adminMode ? "Usuario Administrador" : "Cédula o Correo Gmail"}
                   </label>
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Ej: 25123456, correo@gmail.com o admin"
-                    className="w-full rounded-xl border border-blue-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+                    placeholder={
+                      adminMode ? "Usuario" : "Ej: 25123456 o correo@gmail.com"
+                    }
+                    className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300"
                   />
                 </div>
 
-                {identifier.trim().toLowerCase() === "admin" && (
+                {(adminMode || identifier.trim().toLowerCase() === "admin") && (
                   <div>
-                    <label className="block text-xs font-bold text-pink-700 mb-1">
-                      Contraseña de Administrador
+                    <label className="block text-xs font-bold text-pink-600 mb-1">
+                      Contraseña
                     </label>
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Ingresa tu clave administrativa"
-                      className="w-full rounded-xl border border-pink-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Ingresa tu clave"
+                      className="w-full rounded-xl border border-pink-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
                     />
                   </div>
                 )}
@@ -502,50 +516,20 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                 </button>
               </form>
 
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <p className="text-[11px] font-semibold text-slate-500">
-                  Accesos rápidos de demostración:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {db.patients.slice(0, 3).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setIdentifier(p.cedula);
-                        setPassword("");
-                        setActivePatientId(p.id);
-                      }}
-                      className="text-xs bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg font-semibold"
-                    >
-                      Paciente C.I. {p.cedula}
-                    </button>
-                  ))}
+              {!adminMode && (
+                <div className="text-center pt-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      setIdentifier("admin");
-                      setPassword("");
-                    }}
-                    className="text-xs bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 px-2.5 py-1 rounded-lg font-semibold"
+                    onClick={() => setShowRegister(!showRegister)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 hover:text-pink-600"
                   >
-                    Modo Admin
+                    <UserPlus className="w-3.5 h-3.5" />
+                    {showRegister ? "Cerrar registro" : "¿Paciente nuevo? Regístrate aquí"}
                   </button>
                 </div>
-              </div>
+              )}
 
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => setShowRegister(!showRegister)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-pink-600"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  {showRegister ? "Cerrar registro" : "¿Paciente nuevo? Regístrate aquí"}
-                </button>
-              </div>
-
-              {showRegister && (
+              {showRegister && !adminMode && (
                 <form
                   onSubmit={handleRegisterPatient}
                   className="pt-3 border-t border-blue-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5"
