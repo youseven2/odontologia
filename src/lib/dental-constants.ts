@@ -4,7 +4,8 @@ export const CLINIC_INFO = {
   name: "Centro Odontológico Emanuel.25",
   tagline: "Dios con nosotros • Dra. Maria Elena Bello",
   doctorName: "Dra. Maria Elena Bello",
-  address: "Clínica Venezuela, Avenida Sur 15, Caracas 1011, Distrito Capital",
+  address:
+    "Clínica Venezuela, Alcabala a Peligro, Sótano 2, Consultorio N° 12, La Candelaria - Caracas.",
   mapsUrl: "https://maps.app.goo.gl/iWJVSL8fTDtipzQj8",
   phone: "0412-375.35.13",
   whatsapp: "584123753513",
