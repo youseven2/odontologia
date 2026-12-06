@@ -158,6 +158,26 @@ export function Odontogram({
   onGenerateQuoteFromTeeth,
 }: OdontogramProps) {
   const [modalTooth, setModalTooth] = useState<number | null>(null);
+  const [draftCondition, setDraftCondition] = useState<ToothCondition>("sano");
+  const [draftStatus, setDraftStatus] = useState<ToothWorkStatus>("pendiente");
+  const [draftCost, setDraftCost] = useState<number>(0);
+  const [draftNotes, setDraftNotes] = useState<string>("");
+
+  const openToothModal = (num: number) => {
+    const rec = odontogram[num] || {
+      toothNumber: num,
+      condition: "sano" as ToothCondition,
+      status: "completado" as ToothWorkStatus,
+      notes: "",
+      estimatedCost: 0,
+      updatedAt: "",
+    };
+    setDraftCondition(rec.condition);
+    setDraftStatus(rec.status);
+    setDraftCost(rec.estimatedCost);
+    setDraftNotes(rec.notes);
+    setModalTooth(num);
+  };
 
   const activeRecord: ToothRecord | null =
     modalTooth !== null
@@ -191,7 +211,7 @@ export function Odontogram({
       <button
         key={num}
         type="button"
-        onClick={() => setModalTooth(num)}
+        onClick={() => openToothModal(num)}
         style={{ transform: `translateY(${offsetPx}px)` }}
         title={`Pieza #${num} - ${TOOTH_NAMES[num]} (${meta.label})`}
         className={`group relative flex flex-col items-center p-1 rounded-xl border transition-all cursor-pointer ${
@@ -241,19 +261,29 @@ export function Odontogram({
   };
 
   const handleConditionChange = (cond: ToothCondition) => {
-    if (!editable || !onUpdateTooth || modalTooth === null || !activeRecord) return;
+    if (!editable) return;
     const defaultPrice = CONDITION_META[cond].defaultPrice;
+    setDraftCondition(cond);
+    setDraftStatus(
+      cond === "sano"
+        ? "completado"
+        : draftStatus === "completado"
+        ? "pendiente"
+        : draftStatus
+    );
+    setDraftCost(cond === "sano" ? 0 : draftCost || defaultPrice);
+  };
+
+  const handleSaveToothHistory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editable || !onUpdateTooth || modalTooth === null) return;
     onUpdateTooth(modalTooth, {
-      condition: cond,
-      status:
-        cond === "sano"
-          ? "completado"
-          : activeRecord.status === "completado"
-          ? "pendiente"
-          : activeRecord.status,
-      estimatedCost:
-        cond === "sano" ? 0 : activeRecord.estimatedCost || defaultPrice,
+      condition: draftCondition,
+      status: draftStatus,
+      estimatedCost: Number(draftCost) || 0,
+      notes: draftNotes,
     });
+    setModalTooth(null);
   };
 
   return (
@@ -392,11 +422,11 @@ export function Odontogram({
             </div>
 
             {editable ? (
-              <div className="space-y-3.5">
+              <form onSubmit={handleSaveToothHistory} className="space-y-3.5">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {(Object.keys(CONDITION_META) as ToothCondition[]).map((cond) => {
                     const m = CONDITION_META[cond];
-                    const active = activeRecord.condition === cond;
+                    const active = draftCondition === cond;
                     return (
                       <button
                         key={cond}
@@ -417,42 +447,57 @@ export function Odontogram({
                   })}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">
-                      Estado
-                    </label>
-                    <select
-                      value={activeRecord.status}
-                      onChange={(e) =>
-                        onUpdateTooth?.(modalTooth, {
-                          status: e.target.value as ToothWorkStatus,
-                        })
-                      }
-                      className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs bg-white"
-                    >
-                      <option value="pendiente">Pendiente</option>
-                      <option value="en_proceso">En Proceso</option>
-                      <option value="completado">Completado</option>
-                    </select>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                    Estado del Trabajo en la Pieza
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        {
+                          id: "pendiente",
+                          label: "Pendiente",
+                          cls: "bg-amber-100 border-amber-400 text-amber-900",
+                        },
+                        {
+                          id: "en_proceso",
+                          label: "En Proceso",
+                          cls: "bg-sky-100 border-sky-400 text-sky-900",
+                        },
+                        {
+                          id: "completado",
+                          label: "Completado",
+                          cls: "bg-emerald-100 border-emerald-400 text-emerald-900",
+                        },
+                      ] as const
+                    ).map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setDraftStatus(st.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition-all ${
+                          draftStatus === st.id
+                            ? `${st.cls} ring-2 ring-slate-900`
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">
-                      Costo Estimado (USD)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={activeRecord.estimatedCost}
-                      onChange={(e) =>
-                        onUpdateTooth?.(modalTooth, {
-                          estimatedCost: Number(e.target.value) || 0,
-                        })
-                      }
-                      className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Costo Estimado (USD)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={draftCost}
+                    onChange={(e) => setDraftCost(Number(e.target.value) || 0)}
+                    className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs"
+                  />
                 </div>
 
                 <div>
@@ -461,23 +506,29 @@ export function Odontogram({
                   </label>
                   <textarea
                     rows={2}
-                    value={activeRecord.notes}
-                    onChange={(e) =>
-                      onUpdateTooth?.(modalTooth, { notes: e.target.value })
-                    }
+                    value={draftNotes}
+                    onChange={(e) => setDraftNotes(e.target.value)}
                     placeholder="Ej: Caries mesial, requiere resina..."
                     className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs"
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setModalTooth(null)}
-                  className="w-full bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2.5 rounded-xl text-xs"
-                >
-                  Guardar y Cerrar
-                </button>
-              </div>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    className="flex-1 bg-gradient-to-r from-sky-300 to-pink-300 hover:opacity-95 text-slate-900 font-extrabold py-2.5 rounded-xl text-xs shadow-sm"
+                  >
+                    Guardar / Actualizar Historial
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalTooth(null)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
             ) : (
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
