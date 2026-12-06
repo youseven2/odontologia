@@ -116,6 +116,18 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   const [regName, setRegName] = useState("");
   const [regGmail, setRegGmail] = useState("");
   const [regPhone, setRegPhone] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+
+  // Forgot Password Modal
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [fpCedula, setFpCedula] = useState("");
+  const [fpFirstName, setFpFirstName] = useState("");
+  const [fpLastName, setFpLastName] = useState("");
+  const [fpVerifiedPatient, setFpVerifiedPatient] = useState<Patient | null>(null);
+  const [fpNewPass, setFpNewPass] = useState("");
+  const [fpConfirmPass, setFpConfirmPass] = useState("");
+  const [fpError, setFpError] = useState("");
+  const [fpSuccess, setFpSuccess] = useState("");
 
   // Patient Tabs
   const [patientTab, setPatientTab] = useState<PatientTab>(
@@ -383,7 +395,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   const handleRegisterPatient = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regCedula.trim() || !regName.trim() || !regGmail.trim()) return;
+    if (!regCedula.trim() || !regName.trim() || !regGmail.trim() || !regPassword.trim()) return;
     const created = addPatient(
       {
         cedula: regCedula.trim(),
@@ -394,11 +406,61 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         address: "",
         allergies: "Por definir en consulta",
         medicalNotes: "Registro en línea desde Portal Único.",
+        password: regPassword,
+        mustChangePassword: false,
       },
       `Paciente (${regCedula.trim()})`
     );
     setActivePatientId(created.id);
     setShowRegister(false);
+    setRegPassword("");
+  };
+
+  const normalizeText = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+
+  const handleVerifyForgotPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError("");
+    const ced = fpCedula.trim().toLowerCase();
+    const fn = normalizeText(fpFirstName);
+    const ln = normalizeText(fpLastName);
+    const match = db.patients.find((p) => {
+      if (p.cedula.toLowerCase() !== ced) return false;
+      const full = normalizeText(p.fullName);
+      return fn.length > 0 && ln.length > 0 && full.includes(fn) && full.includes(ln);
+    });
+    if (!match) {
+      setFpError("Los datos ingresados (Cédula, Primer Nombre y Primer Apellido) no coinciden.");
+      return;
+    }
+    setFpVerifiedPatient(match);
+  };
+
+  const handleResetForgotPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError("");
+    if (!fpVerifiedPatient) return;
+    if (fpNewPass.length < 4) {
+      setFpError("La contraseña debe tener al menos 4 caracteres.");
+      return;
+    }
+    if (fpNewPass !== fpConfirmPass) {
+      setFpError("Las contraseñas no coinciden.");
+      return;
+    }
+    updatePatientPassword(fpVerifiedPatient.id, fpNewPass);
+    setFpSuccess("Contraseña actualizada correctamente. Ya puedes iniciar sesión.");
+    setFpVerifiedPatient(null);
+    setFpNewPass("");
+    setFpConfirmPass("");
+    setFpCedula("");
+    setFpFirstName("");
+    setFpLastName("");
   };
 
   const handleBookPatientApt = (e: React.FormEvent) => {
@@ -546,7 +608,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
               </form>
 
               {!adminMode && (
-                <div className="text-center pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
                   <button
                     type="button"
                     onClick={() => setShowRegister(!showRegister)}
@@ -554,6 +616,19 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     {showRegister ? "Cerrar registro" : "¿Paciente nuevo? Regístrate aquí"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowForgotModal(true);
+                      setFpVerifiedPatient(null);
+                      setFpError("");
+                      setFpSuccess("");
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-pink-600 hover:text-sky-700"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    ¿Olvidó contraseña?
                   </button>
                 </div>
               )}
@@ -596,9 +671,18 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                       className="flex-1 px-2.5 py-2 text-xs focus:outline-none"
                     />
                   </div>
+                  <input
+                    required
+                    type="password"
+                    minLength={4}
+                    placeholder="Crear Contraseña *"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="sm:col-span-2 rounded-xl border border-pink-200 px-3 py-2 text-xs"
+                  />
                   <button
                     type="submit"
-                    className="sm:col-span-2 bg-blue-600 text-white font-bold py-2 rounded-xl text-xs"
+                    className="sm:col-span-2 bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2 rounded-xl text-xs"
                   >
                     Crear Ficha y Entrar
                   </button>
@@ -2686,6 +2770,119 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
           </div>
         )}
       </main>
+
+      {/* Floating Forgot Password Modal */}
+      {showForgotModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          onClick={() => setShowForgotModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-sky-200 rounded-3xl p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-800">
+                  Recuperar Contraseña
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {fpVerifiedPatient
+                    ? `Identidad verificada: ${fpVerifiedPatient.fullName}`
+                    : "Ingresa tu número de cédula, primer nombre y primer apellido."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            {fpSuccess ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold">
+                  {fpSuccess}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="w-full bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2.5 rounded-xl text-xs"
+                >
+                  Ir a Iniciar Sesión
+                </button>
+              </div>
+            ) : !fpVerifiedPatient ? (
+              <form onSubmit={handleVerifyForgotPassword} className="space-y-3">
+                <input
+                  required
+                  placeholder="Número de Cédula *"
+                  value={fpCedula}
+                  onChange={(e) => setFpCedula(e.target.value)}
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-xs"
+                />
+                <input
+                  required
+                  placeholder="Primer Nombre *"
+                  value={fpFirstName}
+                  onChange={(e) => setFpFirstName(e.target.value)}
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-xs"
+                />
+                <input
+                  required
+                  placeholder="Primer Apellido *"
+                  value={fpLastName}
+                  onChange={(e) => setFpLastName(e.target.value)}
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-xs"
+                />
+                {fpError && (
+                  <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                    {fpError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2.5 rounded-xl text-xs"
+                >
+                  Verificar Datos
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetForgotPassword} className="space-y-3">
+                <input
+                  required
+                  type="password"
+                  placeholder="Actualización de Clave (Nueva Contraseña) *"
+                  value={fpNewPass}
+                  onChange={(e) => setFpNewPass(e.target.value)}
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2 text-xs"
+                />
+                <input
+                  required
+                  type="password"
+                  placeholder="Confirmación de Clave *"
+                  value={fpConfirmPass}
+                  onChange={(e) => setFpConfirmPass(e.target.value)}
+                  className="w-full rounded-xl border border-pink-200 px-3.5 py-2 text-xs"
+                />
+                {fpError && (
+                  <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                    {fpError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2.5 rounded-xl text-xs"
+                >
+                  Actualizar Contraseña
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
