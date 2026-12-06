@@ -51,8 +51,6 @@ export function Navbar() {
             <span>AGENDA TU CITA</span>
           </Link>
         </nav>
-
-        <div className="hidden md:block w-28" />
       </div>
     </header>
   );
