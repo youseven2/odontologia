@@ -507,9 +507,9 @@ export function Odontogram({
                   <textarea
                     rows={2}
                     value={draftNotes}
-                    onChange={(e) => setDraftNotes(e.target.value)}
+                    onChange={(e) => setDraftNotes(e.target.value.toUpperCase())}
                     placeholder="Ej: Caries mesial, requiere resina..."
-                    className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-sky-200 px-3 py-2 text-xs uppercase"
                   />
                 </div>
 

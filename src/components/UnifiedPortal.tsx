@@ -115,9 +115,10 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   const [activePatientId, setActivePatientId] = useState<string | null>(null);
   const [showRegister, setShowRegister] = useState(false);
 
-  // New Patient Registration
+  // New Patient Registration (Un Nombre + Un Apellido)
   const [regCedula, setRegCedula] = useState("");
-  const [regName, setRegName] = useState("");
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
   const [regGmail, setRegGmail] = useState("");
   const [regPhone, setRegPhone] = useState("");
   const [regPassword, setRegPassword] = useState("");
@@ -187,7 +188,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [showNewPatient, setShowNewPatient] = useState(false);
   const [npCedula, setNpCedula] = useState("");
-  const [npName, setNpName] = useState("");
+  const [npFirstName, setNpFirstName] = useState("");
+  const [npLastName, setNpLastName] = useState("");
   const [npGmail, setNpGmail] = useState("");
   const [npPhone, setNpPhone] = useState("");
   const [npAllergies, setNpAllergies] = useState("");
@@ -415,25 +417,29 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   const handleRegisterPatient = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regCedula.trim() || !regName.trim() || !regGmail.trim() || !regPassword.trim()) return;
+    const fn = regFirstName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+    const ln = regLastName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+    if (!regCedula.trim() || !fn || !ln || !regGmail.trim() || !regPassword.trim()) return;
     const created = addPatient(
       {
-        cedula: regCedula.trim(),
-        fullName: regName.trim(),
-        gmail: regGmail.trim(),
+        cedula: regCedula.trim().toUpperCase(),
+        fullName: `${fn} ${ln}`,
+        gmail: regGmail.trim().toLowerCase(),
         phone: normalizeVenezuelaWhatsApp(regPhone),
         birthDate: "",
         address: "",
-        allergies: "Por definir en consulta",
-        medicalNotes: "Registro en línea desde Portal Único.",
+        allergies: "POR DEFINIR EN CONSULTA",
+        medicalNotes: "REGISTRO EN LÍNEA DESDE PORTAL ÚNICO.",
         password: regPassword,
         mustChangePassword: false,
       },
-      `Paciente (${regCedula.trim()})`
+      `Paciente (${regCedula.trim().toUpperCase()})`
     );
     setActivePatientId(created.id);
     setShowRegister(false);
     setRegPassword("");
+    setRegFirstName("");
+    setRegLastName("");
   };
 
   const normalizeText = (s: string) =>
@@ -662,15 +668,26 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                     required
                     placeholder="Cédula *"
                     value={regCedula}
-                    onChange={(e) => setRegCedula(e.target.value)}
-                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs"
+                    onChange={(e) => setRegCedula(e.target.value.toUpperCase())}
+                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs uppercase"
                   />
                   <input
                     required
-                    placeholder="Nombre Completo *"
-                    value={regName}
-                    onChange={(e) => setRegName(e.target.value)}
-                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs"
+                    placeholder="Un Nombre *"
+                    value={regFirstName}
+                    onChange={(e) =>
+                      setRegFirstName(e.target.value.replace(/\s+/g, "").toUpperCase())
+                    }
+                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs uppercase"
+                  />
+                  <input
+                    required
+                    placeholder="Un Apellido *"
+                    value={regLastName}
+                    onChange={(e) =>
+                      setRegLastName(e.target.value.replace(/\s+/g, "").toUpperCase())
+                    }
+                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs uppercase"
                   />
                   <input
                     required
@@ -1212,8 +1229,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         required
                         placeholder="Motivo de consulta *"
                         value={aptReason}
-                        onChange={(e) => setAptReason(e.target.value)}
-                        className="rounded-xl border border-blue-200 px-3 py-2 text-xs"
+                        onChange={(e) => setAptReason(e.target.value.toUpperCase())}
+                        className="rounded-xl border border-blue-200 px-3 py-2 text-xs uppercase"
                       />
                       <button
                         type="submit"
@@ -1905,15 +1922,17 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
-                          if (!npCedula || !npName || !npGmail) return;
+                          const fn = npFirstName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+                          const ln = npLastName.trim().split(/\s+/)[0]?.toUpperCase() || "";
+                          if (!npCedula || !fn || !ln || !npGmail) return;
                           const created = addPatient({
-                            cedula: npCedula.trim(),
-                            fullName: npName.trim(),
-                            gmail: npGmail.trim(),
+                            cedula: npCedula.trim().toUpperCase(),
+                            fullName: `${fn} ${ln}`,
+                            gmail: npGmail.trim().toLowerCase(),
                             phone: normalizeVenezuelaWhatsApp(npPhone),
                             birthDate: "",
                             address: "",
-                            allergies: npAllergies || "Ninguna",
+                            allergies: (npAllergies || "NINGUNA").toUpperCase(),
                             medicalNotes: "",
                             password: "123456",
                             mustChangePassword: true,
@@ -1924,7 +1943,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                             `Usuario creado automáticamente -> Usuario (Cédula): ${created.cedula} | Clave inicial: 123456`
                           );
                           setNpCedula("");
-                          setNpName("");
+                          setNpFirstName("");
+                          setNpLastName("");
                           setNpGmail("");
                           setNpPhone("");
                           setNpAllergies("");
@@ -1935,15 +1955,26 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                           required
                           placeholder="Cédula *"
                           value={npCedula}
-                          onChange={(e) => setNpCedula(e.target.value)}
-                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs"
+                          onChange={(e) => setNpCedula(e.target.value.toUpperCase())}
+                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs uppercase"
                         />
                         <input
                           required
-                          placeholder="Nombre *"
-                          value={npName}
-                          onChange={(e) => setNpName(e.target.value)}
-                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs"
+                          placeholder="Un Nombre *"
+                          value={npFirstName}
+                          onChange={(e) =>
+                            setNpFirstName(e.target.value.replace(/\s+/g, "").toUpperCase())
+                          }
+                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs uppercase"
+                        />
+                        <input
+                          required
+                          placeholder="Un Apellido *"
+                          value={npLastName}
+                          onChange={(e) =>
+                            setNpLastName(e.target.value.replace(/\s+/g, "").toUpperCase())
+                          }
+                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs uppercase"
                         />
                         <input
                           required
@@ -1967,14 +1998,14 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         <input
                           placeholder="Alergias"
                           value={npAllergies}
-                          onChange={(e) => setNpAllergies(e.target.value)}
-                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs"
+                          onChange={(e) => setNpAllergies(e.target.value.toUpperCase())}
+                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs uppercase"
                         />
                         <button
                           type="submit"
-                          className="bg-sky-300 text-slate-900 font-bold rounded-lg text-xs"
+                          className="sm:col-span-3 bg-sky-300 text-slate-900 font-bold rounded-lg text-xs py-2"
                         >
-                          Guardar
+                          Guardar Paciente
                         </button>
                       </form>
                     )}
