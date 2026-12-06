@@ -11,8 +11,19 @@ import {
   UPPER_RIGHT_TEETH,
 } from "./dental-constants";
 
+export function normalizeVenezuelaWhatsApp(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (!digits) return "584120000000";
+  if (digits.startsWith("58")) {
+    digits = digits.slice(2);
+  }
+  // Remove leading 0 after +58 (e.g. 0412... -> 412...)
+  digits = digits.replace(/^0+/, "");
+  return `58${digits}`;
+}
+
 export function buildWhatsAppReminderUrl(apt: Appointment): string {
-  const cleanPhone = apt.patientPhone.replace(/\D/g, "");
+  const cleanPhone = normalizeVenezuelaWhatsApp(apt.patientPhone);
   const message =
     `Hola *${apt.patientName}* 👋,\n\n` +
     `Te recordamos tu cita odontológica en *${CLINIC_INFO.name}*:\n` +

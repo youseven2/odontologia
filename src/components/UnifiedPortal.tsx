@@ -14,6 +14,7 @@ import {
   downloadPatientHistoryPDF,
   downloadPaymentReceiptPDF,
   downloadQuotePDF,
+  normalizeVenezuelaWhatsApp,
 } from "@/lib/integrations";
 import { processFlyerImage } from "@/lib/image-upload";
 import {
@@ -388,7 +389,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         cedula: regCedula.trim(),
         fullName: regName.trim(),
         gmail: regGmail.trim(),
-        phone: regPhone.trim() || "584120000000",
+        phone: normalizeVenezuelaWhatsApp(regPhone),
         birthDate: "",
         address: "",
         allergies: "Por definir en consulta",
@@ -584,12 +585,17 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                     onChange={(e) => setRegGmail(e.target.value)}
                     className="rounded-xl border border-blue-200 px-3 py-2 text-xs"
                   />
-                  <input
-                    placeholder="WhatsApp (ej: 584121234567)"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    className="rounded-xl border border-blue-200 px-3 py-2 text-xs"
-                  />
+                  <div className="flex items-center rounded-xl border border-blue-200 overflow-hidden bg-white">
+                    <span className="px-2.5 py-2 bg-sky-50 text-slate-700 text-xs font-extrabold border-r border-blue-200 select-none">
+                      +58
+                    </span>
+                    <input
+                      placeholder="4121234567"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      className="flex-1 px-2.5 py-2 text-xs focus:outline-none"
+                    />
+                  </div>
                   <button
                     type="submit"
                     className="sm:col-span-2 bg-blue-600 text-white font-bold py-2 rounded-xl text-xs"
@@ -1737,7 +1743,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                             cedula: npCedula.trim(),
                             fullName: npName.trim(),
                             gmail: npGmail.trim(),
-                            phone: npPhone.trim() || "584120000000",
+                            phone: normalizeVenezuelaWhatsApp(npPhone),
                             birthDate: "",
                             address: "",
                             allergies: npAllergies || "Ninguna",
@@ -1780,12 +1786,17 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                           onChange={(e) => setNpGmail(e.target.value)}
                           className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs"
                         />
-                        <input
-                          placeholder="WhatsApp"
-                          value={npPhone}
-                          onChange={(e) => setNpPhone(e.target.value)}
-                          className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs"
-                        />
+                        <div className="flex items-center rounded-lg border border-blue-200 overflow-hidden bg-white">
+                          <span className="px-2 py-1.5 bg-sky-50 text-slate-700 text-xs font-extrabold border-r border-blue-200 select-none">
+                            +58
+                          </span>
+                          <input
+                            placeholder="4121234567"
+                            value={npPhone}
+                            onChange={(e) => setNpPhone(e.target.value)}
+                            className="flex-1 px-2 py-1.5 text-xs focus:outline-none"
+                          />
+                        </div>
                         <input
                           placeholder="Alergias"
                           value={npAllergies}
