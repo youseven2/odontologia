@@ -10,7 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  MessageCircle,
   Pause,
   Percent,
   Play,
@@ -327,7 +326,7 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* VioCare-Style Vertical Floating Social & Location Buttons (Right Edge) */}
+      {/* Floating Location & WhatsApp Buttons (Right Edge) */}
       <div className="fixed right-3 sm:right-5 bottom-8 z-40 flex flex-col items-center gap-2.5">
         <a
           href={CLINIC_INFO.mapsUrl}
@@ -340,40 +339,16 @@ export default function HomePage() {
         </a>
 
         <a
-          href="https://instagram.com"
-          target="_blank"
-          rel="noreferrer"
-          title="Instagram"
-          className="w-11 h-11 rounded-full bg-cyan-400 hover:bg-cyan-500 text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105"
-        >
-          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="2" y="2" width="20" height="20" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-          </svg>
-        </a>
-
-        <a
           href={`https://wa.me/${CLINIC_INFO.whatsapp}?text=${encodeURIComponent(
             "Hola, deseo solicitar información sobre una cita odontológica."
           )}`}
           target="_blank"
           rel="noreferrer"
           title="WhatsApp"
-          className="w-11 h-11 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+          className="w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105"
         >
-          <MessageCircle className="w-5 h-5" />
-        </a>
-
-        <a
-          href="https://facebook.com"
-          target="_blank"
-          rel="noreferrer"
-          title="Facebook"
-          className="w-11 h-11 rounded-full bg-sky-300 hover:bg-sky-400 text-slate-900 flex items-center justify-center shadow-lg transition-transform hover:scale-105"
-        >
-          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
-            <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.7v3h2.6v8h3.2z" />
+          <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.29.15.46.12.63-.07.17-.19.74-.86.94-1.16.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.7-.17 1.38z" />
           </svg>
         </a>
       </div>
