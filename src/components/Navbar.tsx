@@ -15,25 +15,14 @@ export function Navbar() {
   return (
     <header className="shrink-0 z-40 px-4 sm:px-8 pt-4 pb-2">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-        {/* VioCare-style Logo */}
+        {/* Official Clinic Logo */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <svg viewBox="0 0 44 34" className="w-10 h-8" fill="none">
-            <path
-              d="M5 10C10 24 22 28 36 10"
-              stroke="#ec4899"
-              strokeWidth="4.2"
-              strokeLinecap="round"
-            />
-            <circle cx="20.5" cy="12.5" r="6.5" stroke="#22d3ee" strokeWidth="4" />
-          </svg>
-          <div>
-            <span className="font-extrabold tracking-tight text-xl sm:text-2xl leading-none block text-cyan-500">
-              Odonto<span className="text-teal-500">Care</span>
-            </span>
-            <span className="text-[10px] text-slate-400 font-medium block">
-              Centro Odontológico
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-emanuel25.png"
+            alt="Centro Odontológico Emanuel.25 - Dra. Maria Elena Bello"
+            className="h-11 sm:h-12 w-auto object-contain rounded-lg bg-white/90 px-1.5 py-0.5 shadow-2xs"
+          />
         </Link>
 
         {/* Floating White Pill Navigation (VioCare Style) */}

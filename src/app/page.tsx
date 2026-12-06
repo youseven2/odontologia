@@ -128,6 +128,11 @@ export default function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full items-center">
           {/* Left Column: VioCare Typography & Pill CTAs */}
           <div className="lg:col-span-6 space-y-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 border border-pink-200 text-slate-700 text-xs font-bold shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-pink-500" />
+              {CLINIC_INFO.doctorName} • {CLINIC_INFO.name}
+            </span>
+
             <h1 className={`${scale.h1} font-extrabold text-slate-700 tracking-tight`}>
               Cuidamos tu sonrisa con{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 via-sky-400 to-pink-500">
@@ -137,8 +142,8 @@ export default function HomePage() {
 
             <p className={`${scale.p} text-slate-500 leading-relaxed max-w-xl`}>
               Atención odontológica especializada con tecnología avanzada y un enfoque
-              humano. Entendemos que cada sonrisa es única. Por eso te acompañamos con
-              cercanía, precisión y dedicación.
+              humano bajo el cuidado de la <strong>{CLINIC_INFO.doctorName}</strong>.
+              Te acompañamos con cercanía, precisión y dedicación.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

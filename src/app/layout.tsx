@@ -3,9 +3,9 @@ import "./globals.css";
 import { ClinicProvider } from "@/context/ClinicContext";
 
 export const metadata: Metadata = {
-  title: "OdontoCare | Sistema Odontológico Integral",
+  title: "Centro Odontológico Emanuel.25 | Dra. Maria Elena Bello",
   description:
-    "Gestión clínica odontológica, odontograma interactivo, citas con sincronización Gmail/WhatsApp, presupuestos PDF, contabilidad y portal del paciente.",
+    "Centro Odontológico Emanuel.25 - Dra. Maria Elena Bello. Sistema odontológico integral, odontograma interactivo, citas, presupuestos PDF y portal del paciente.",
 };
 
 export default function RootLayout({

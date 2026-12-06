@@ -1,19 +1,20 @@
 import { ToothCondition, ToothWorkStatus } from "@/types/dental";
 
 export const CLINIC_INFO = {
-  name: "Clínica Dental OdontoCare",
-  tagline: "Odontología Digital, Estética y Rehabilitación Oral",
+  name: "Centro Odontológico Emanuel.25",
+  tagline: "Dios con nosotros • Dra. Maria Elena Bello",
+  doctorName: "Dra. Maria Elena Bello",
   address: "Clínica Venezuela, Avenida Sur 15, Caracas 1011, Distrito Capital",
   mapsUrl: "https://maps.app.goo.gl/iWJVSL8fTDtipzQj8",
-  phone: "+58 412 555 0190",
-  whatsapp: "584125550190",
-  email: "citas@odontocare.clinic",
-  rif: "J-40918273-4",
+  phone: "0412-375.35.13",
+  whatsapp: "584123753513",
+  email: "mariaelenabello25@hotmail.com",
+  rif: "J-40575043-0",
   hours: "Lun - Sáb: 08:00 AM - 06:00 PM",
 };
 
 export const DOCTORS = [
-  "Dra. Valeria Mendoza (Rehabilitación Oral)",
+  "Dra. Maria Elena Bello (Odontología General y Estética)",
   "Dr. Carlos Herrera (Implantología y Cirugía)",
   "Dra. Sofía Ramírez (Ortodoncia y Estética)",
   "Dr. Andrés Silva (Endodoncia)",
