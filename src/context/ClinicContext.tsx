@@ -39,6 +39,7 @@ interface ClinicContextValue {
     status: PatientAccountStatus,
     actor?: string
   ) => void;
+  updatePatientPassword: (patientId: string, newPassword: string) => void;
   deletePatient: (patientId: string, actor?: string) => void;
   updateTooth: (
     patientId: string,
@@ -216,6 +217,8 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
     const newPatient: Patient = {
       ...data,
       accountStatus: data.accountStatus ?? "activo",
+      password: data.password ?? "123456",
+      mustChangePassword: data.mustChangePassword ?? false,
       id: `pat-${Date.now()}`,
       createdAt: now,
       odontogram,
@@ -254,6 +257,29 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
             "Pacientes",
             `Estado de usuario: ${status}`,
             `${target?.fullName ?? patientId} (C.I. ${target?.cedula ?? "-"}) -> ${status}`
+          ),
+          ...prev.logs,
+        ],
+      };
+    });
+  };
+
+  const updatePatientPassword = (patientId: string, newPassword: string) => {
+    setDb((prev) => {
+      const target = prev.patients.find((p) => p.id === patientId);
+      return {
+        ...prev,
+        patients: prev.patients.map((p) =>
+          p.id === patientId
+            ? { ...p, password: newPassword, mustChangePassword: false }
+            : p
+        ),
+        logs: [
+          makeLog(
+            `Paciente (C.I. ${target?.cedula ?? patientId})`,
+            "Auth",
+            "Actualización de clave",
+            `El paciente ${target?.fullName ?? ""} actualizó su contraseña inicial.`
           ),
           ...prev.logs,
         ],
@@ -639,6 +665,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         findPatientByIdentifier,
         addPatient,
         updatePatientStatus,
+        updatePatientPassword,
         deletePatient,
         updateTooth,
         addAppointment,

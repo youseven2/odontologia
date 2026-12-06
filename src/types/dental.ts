@@ -34,6 +34,8 @@ export interface Patient {
   allergies: string;
   medicalNotes: string;
   accountStatus?: PatientAccountStatus;
+  password?: string;
+  mustChangePassword?: boolean;
   createdAt: string;
   odontogram: Record<number, ToothRecord>;
 }

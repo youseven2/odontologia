@@ -11,6 +11,7 @@ import {
   buildGoogleCalendarUrl,
   buildWhatsAppReminderUrl,
   downloadIcsFile,
+  downloadPatientHistoryPDF,
   downloadPaymentReceiptPDF,
   downloadQuotePDF,
 } from "@/lib/integrations";
@@ -83,6 +84,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
     findPatientByIdentifier,
     addPatient,
     updatePatientStatus,
+    updatePatientPassword,
     deletePatient,
     updateTooth,
     addAppointment,
@@ -126,6 +128,10 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   const [abonoAmount, setAbonoAmount] = useState("");
   const [abonoMethod, setAbonoMethod] = useState<PaymentMethod>("Efectivo");
   const [abonoRef, setAbonoRef] = useState("");
+  const [createdPatientMsg, setCreatedPatientMsg] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [confirmPass, setConfirmPass] = useState("");
+  const [passError, setPassError] = useState("");
 
   // Dates (SSR-safe)
   const [todayStr, setTodayStr] = useState("2026-12-06");
@@ -333,7 +339,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
     if (!idClean) return;
 
     // 1. Check if Administrator login
-    if (idClean.toLowerCase() === "admin" || password.length > 0) {
+    if (adminMode || idClean.toLowerCase() === "admin") {
       setAuthLoading(true);
       const res = await loginAdmin(idClean, password);
       setAuthLoading(false);
@@ -341,10 +347,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         setActivePatientId(null);
         return;
       }
-      if (idClean.toLowerCase() === "admin") {
-        setAuthError(res.error || "Contraseña de administrador incorrecta.");
-        return;
-      }
+      setAuthError(res.error || "Contraseña de administrador incorrecta.");
+      return;
     }
 
     // 2. Check if Patient (Cédula or Gmail)
@@ -355,6 +359,15 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         setAuthError(
           `Tu usuario se encuentra ${status.toUpperCase()}. Comunícate con el consultorio para reactivarlo.`
         );
+        return;
+      }
+      const expectedPass = found.password ?? "123456";
+      if (found.mustChangePassword && password !== expectedPass) {
+        setAuthError("Ingresa tu clave inicial (123456) para actualizar tu contraseña.");
+        return;
+      }
+      if (!found.mustChangePassword && password && password !== expectedPass) {
+        setAuthError("Contraseña incorrecta.");
         return;
       }
       setActivePatientId(found.id);
@@ -502,21 +515,19 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                   />
                 </div>
 
-                {(adminMode || identifier.trim().toLowerCase() === "admin") && (
-                  <div>
-                    <label className="block text-xs font-bold text-pink-600 mb-1">
-                      Contraseña
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Ingresa tu clave"
-                      className="w-full rounded-xl border border-pink-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block text-xs font-bold text-pink-600 mb-1">
+                    {adminMode ? "Contraseña" : "Contraseña (123456 si es tu primer ingreso)"}
+                  </label>
+                  <input
+                    type="password"
+                    required={adminMode}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Ingresa tu clave"
+                    className="w-full rounded-xl border border-pink-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                  />
+                </div>
 
                 {authError && (
                   <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
@@ -591,8 +602,91 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
           </div>
         )}
 
+        {/* CASE B0: PATIENT MUST UPDATE INITIAL PASSWORD (123456) */}
+        {patient && !isAdmin && patient.mustChangePassword && (
+          <div className="flex-1 flex items-center justify-center overflow-y-auto py-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPassError("");
+                if (newPass.length < 4) {
+                  setPassError("La nueva clave debe tener al menos 4 caracteres.");
+                  return;
+                }
+                if (newPass === "123456") {
+                  setPassError("Por seguridad, elige una clave diferente a 123456.");
+                  return;
+                }
+                if (newPass !== confirmPass) {
+                  setPassError("Las contraseñas no coinciden.");
+                  return;
+                }
+                updatePatientPassword(patient.id, newPass);
+                setNewPass("");
+                setConfirmPass("");
+              }}
+              className="w-full max-w-md bg-white/95 border border-pink-200 rounded-3xl p-6 sm:p-8 shadow-lg space-y-4"
+            >
+              <div className="text-center space-y-1.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center mx-auto">
+                  <KeyRound className="w-6 h-6" />
+                </div>
+                <h2 className="text-xl font-extrabold text-slate-800">
+                  Actualización de Clave
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Bienvenido/a <strong>{patient.fullName}</strong> (C.I. {patient.cedula}).
+                  Por ser tu primer ingreso con la clave temporal <strong>123456</strong>,
+                  actualiza tu contraseña para continuar.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Nueva Contraseña
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="Escribe tu nueva clave"
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Confirmar Nueva Contraseña
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={confirmPass}
+                  onChange={(e) => setConfirmPass(e.target.value)}
+                  placeholder="Repite tu nueva clave"
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              {passError && (
+                <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                  {passError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 font-extrabold py-2.5 rounded-xl text-sm"
+              >
+                Actualizar Clave e Ingresar
+              </button>
+            </form>
+          </div>
+        )}
+
         {/* CASE B: VALIDATED PATIENT VIEW */}
-        {patient && !isAdmin && (
+        {patient && !isAdmin && !patient.mustChangePassword && (
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
             {/* Patient Header */}
             <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
@@ -1648,9 +1742,19 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                             address: "",
                             allergies: npAllergies || "Ninguna",
                             medicalNotes: "",
+                            password: "123456",
+                            mustChangePassword: true,
                           });
                           setSelectedPatientId(created.id);
                           setShowNewPatient(false);
+                          setCreatedPatientMsg(
+                            `Usuario creado automáticamente -> Usuario (Cédula): ${created.cedula} | Clave inicial: 123456`
+                          );
+                          setNpCedula("");
+                          setNpName("");
+                          setNpGmail("");
+                          setNpPhone("");
+                          setNpAllergies("");
                         }}
                         className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2"
                       >
@@ -1698,9 +1802,22 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                     )}
                   </div>
 
+                  {createdPatientMsg && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                      <span className="font-bold">{createdPatientMsg}</span>
+                      <button
+                        type="button"
+                        onClick={() => setCreatedPatientMsg("")}
+                        className="font-bold underline"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                  )}
+
                   {activeAdminPatient && (
                     <>
-                      {/* Historia Clínica + Abonos del Paciente */}
+                      {/* Historia Clínica + Imprimir PDF + Abonos del Paciente */}
                       <div className="bg-white border border-emerald-100 rounded-2xl p-4 shadow-xs space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -1714,6 +1831,20 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                               <strong>Alergias:</strong> {activeAdminPatient.allergies || "Ninguna"}
                             </p>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadPatientHistoryPDF(
+                                activeAdminPatient,
+                                db.quotes.filter((q) => q.patientId === activeAdminPatient.id),
+                                db.payments.filter((p) => p.patientId === activeAdminPatient.id)
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 bg-gradient-to-r from-sky-300 to-pink-300 hover:opacity-95 text-slate-900 font-extrabold text-xs px-3.5 py-2 rounded-xl shadow-xs"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            Imprimir Historia PDF
+                          </button>
                         </div>
 
                         {/* Pending Quotes + Abono option inside Patient History */}
@@ -1994,6 +2125,22 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                               className="bg-blue-600 text-white px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1"
                             >
                               <Download className="w-3 h-3" /> Cotización PDF
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const pat = db.patients.find((p) => p.id === q.patientId);
+                                if (pat) {
+                                  downloadPatientHistoryPDF(
+                                    pat,
+                                    db.quotes.filter((qt) => qt.patientId === pat.id),
+                                    db.payments.filter((py) => py.patientId === pat.id)
+                                  );
+                                }
+                              }}
+                              className="bg-sky-100 hover:bg-sky-200 text-slate-800 px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1"
+                            >
+                              <Download className="w-3 h-3" /> Historia PDF
                             </button>
                             {bal > 0 && (
                               <>

@@ -1,7 +1,15 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { Appointment, Payment, Quote } from "@/types/dental";
-import { CLINIC_INFO } from "./dental-constants";
+import { Appointment, Patient, Payment, Quote } from "@/types/dental";
+import {
+  CLINIC_INFO,
+  CONDITION_META,
+  LOWER_LEFT_TEETH,
+  LOWER_RIGHT_TEETH,
+  TOOTH_NAMES,
+  UPPER_LEFT_TEETH,
+  UPPER_RIGHT_TEETH,
+} from "./dental-constants";
 
 export function buildWhatsAppReminderUrl(apt: Appointment): string {
   const cleanPhone = apt.patientPhone.replace(/\D/g, "");
@@ -302,4 +310,168 @@ export async function downloadPaymentReceiptPDF(payment: Payment, quote?: Quote)
   doc.text("Firma del Paciente", 145, 151);
 
   doc.save(`${payment.receiptNumber}-${payment.patientCedula}.pdf`);
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) || 15;
+  const g = parseInt(clean.slice(2, 4), 16) || 118;
+  const b = parseInt(clean.slice(4, 6), 16) || 110;
+  return [r, g, b];
+}
+
+export async function downloadPatientHistoryPDF(
+  patient: Patient,
+  quotes: Quote[],
+  payments: Payment[]
+): Promise<void> {
+  const doc = new jsPDF();
+  const logoData = await loadClinicLogoDataUrl();
+
+  // Header
+  doc.setFillColor(240, 253, 250);
+  doc.rect(0, 0, 210, 36, "F");
+  doc.setFillColor(14, 165, 233);
+  doc.rect(0, 34, 210, 2, "F");
+  if (logoData) {
+    doc.addImage(logoData, "PNG", 12, 4, 62, 24);
+  }
+  const textX = logoData ? 80 : 14;
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(13);
+  doc.setFont("helvetica", "bold");
+  doc.text(CLINIC_INFO.name, textX, 12);
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(71, 85, 105);
+  doc.text(`${CLINIC_INFO.tagline} | RIF: ${CLINIC_INFO.rif}`, textX, 18);
+  doc.text(`${CLINIC_INFO.address}`, textX, 23.5, { maxWidth: 120 });
+  doc.text(`Tel: ${CLINIC_INFO.phone} | ${CLINIC_INFO.email}`, textX, 30);
+
+  // Title & Patient Data
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(13);
+  doc.setFont("helvetica", "bold");
+  doc.text("HISTORIA CLÍNICA Y ODONTOGRAMA DEL PACIENTE", 14, 46);
+
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(14, 50, 182, 28, 2, 2, "FD");
+  doc.setFontSize(9.5);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Paciente: ${patient.fullName}`, 18, 57);
+  doc.text(`Cédula: ${patient.cedula}`, 125, 57);
+  doc.text(`Correo: ${patient.gmail}`, 18, 63);
+  doc.text(`Teléfono: +${patient.phone}`, 125, 63);
+  doc.text(`Alergias: ${patient.allergies || "Ninguna"}`, 18, 69);
+  doc.text(`Notas Médicas: ${patient.medicalNotes || "Control odontológico."}`, 18, 75, {
+    maxWidth: 174,
+  });
+
+  // Graphical Odontogram (Upper & Lower Arch)
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "bold");
+  doc.text("MAPA GRÁFICO DENTAL (Verde = Sano / Color = Pieza a Reparar o Tratada)", 14, 87);
+
+  const drawArchRow = (teeth: number[], yPos: number) => {
+    const boxW = 10.5;
+    const gap = 0.8;
+    const startX = 14;
+    teeth.forEach((num, idx) => {
+      const rec = patient.odontogram[num];
+      const cond = rec?.condition ?? "sano";
+      const meta = CONDITION_META[cond];
+      const [r, g, b] = hexToRgb(meta.color);
+      const x = startX + idx * (boxW + gap) + (idx >= 8 ? 3 : 0);
+
+      doc.setDrawColor(r, g, b);
+      doc.setFillColor(cond === "sano" ? 240 : 255, cond === "sano" ? 253 : 245, cond === "sano" ? 250 : 245);
+      doc.roundedRect(x, yPos, boxW, 13, 1.5, 1.5, "FD");
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(7.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(String(num), x + boxW / 2, yPos + 5, { align: "center" });
+
+      doc.setTextColor(r, g, b);
+      doc.setFontSize(6.5);
+      doc.text(meta.short, x + boxW / 2, yPos + 10.5, { align: "center" });
+    });
+  };
+
+  drawArchRow([...UPPER_RIGHT_TEETH, ...UPPER_LEFT_TEETH], 91);
+  drawArchRow([...LOWER_RIGHT_TEETH, ...LOWER_LEFT_TEETH], 107);
+
+  const allTeeth = Object.values(patient.odontogram);
+  const toRepair = allTeeth.filter((t) => t.condition !== "sano");
+  const healthy = allTeeth.filter((t) => t.condition === "sano");
+
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(22, 163, 74);
+  doc.text(
+    `Piezas en perfecto estado (${healthy.length}): ${healthy.map((t) => t.toothNumber).join(", ")}`,
+    14,
+    126,
+    { maxWidth: 182 }
+  );
+
+  const repairRows = toRepair.map((t) => [
+    `#${t.toothNumber}`,
+    TOOTH_NAMES[t.toothNumber] || "",
+    CONDITION_META[t.condition].label,
+    t.status.toUpperCase().replace("_", " "),
+    t.notes || "-",
+    `$${t.estimatedCost.toFixed(2)}`,
+  ]);
+
+  autoTable(doc, {
+    startY: 133,
+    head: [["Pieza", "Nombre", "Diagnóstico / Tratamiento", "Estado", "Observaciones", "Est."]],
+    body:
+      repairRows.length > 0
+        ? repairRows
+        : [["-", "Todas las piezas sanas", "Sin reparaciones pendientes", "-", "-", "$0.00"]],
+    headStyles: { fillColor: [14, 165, 233], textColor: 255 },
+    styles: { fontSize: 8, cellPadding: 2.2 },
+  });
+
+  const afterTableY =
+    (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+
+  // Financial Summary at the bottom
+  const totalQuoted = quotes.reduce((acc, q) => acc + q.total, 0);
+  const totalPaid = quotes.reduce((acc, q) => acc + q.paidAmount, 0);
+  const pendingBalance = Math.max(0, totalQuoted - totalPaid);
+
+  doc.setFillColor(240, 249, 255);
+  doc.setDrawColor(186, 230, 253);
+  doc.roundedRect(14, afterTableY, 182, 26, 2, 2, "FD");
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "bold");
+  doc.text("RESUMEN DE PRESUPUESTOS Y SALDO POR PAGAR", 18, afterTableY + 7);
+
+  doc.setFontSize(9.5);
+  doc.setFont("helvetica", "normal");
+  doc.text(
+    `Presupuestos Emitidos: ${quotes.length} | Total Presupuestado: $${totalQuoted.toFixed(2)}`,
+    18,
+    afterTableY + 14
+  );
+  doc.text(
+    `Pagos Registrados: ${payments.length} | Total Abonado: $${totalPaid.toFixed(2)}`,
+    18,
+    afterTableY + 20
+  );
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(pendingBalance > 0 ? 220 : 22, pendingBalance > 0 ? 38 : 163, pendingBalance > 0 ? 38 : 74);
+  doc.text(`MONTO A PAGAR: $${pendingBalance.toFixed(2)}`, 190, afterTableY + 18, {
+    align: "right",
+  });
+
+  doc.save(`Historia-Clinica-${patient.cedula}.pdf`);
 }
