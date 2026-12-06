@@ -429,7 +429,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   };
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-gradient-to-br from-white via-blue-50/50 to-pink-50/60">
+    <div className="h-dvh overflow-hidden flex flex-col bg-gradient-to-br from-white via-emerald-50/80 to-teal-100/70">
       <Navbar />
 
       <main className="flex-1 overflow-hidden max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col">
@@ -438,7 +438,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
           <div className="flex-1 overflow-y-auto flex items-center justify-center">
             <div className="w-full max-w-lg bg-white border border-blue-100 rounded-3xl p-6 sm:p-7 shadow-lg space-y-5">
               <div className="text-center space-y-1.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-pink-500 text-white flex items-center justify-center mx-auto shadow-sm">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center mx-auto shadow-xs">
                   <KeyRound className="w-6 h-6" />
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-blue-950">
@@ -491,7 +491,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-pink-500 hover:opacity-95 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition-all"
+                  className="w-full bg-gradient-to-r from-sky-300 to-pink-300 hover:opacity-95 text-slate-900 font-bold py-2.5 rounded-xl text-sm shadow-xs transition-all"
                 >
                   {authLoading ? "Validando..." : "Validar e Ingresar"}
                 </button>
@@ -591,7 +591,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
             {/* Patient Header & Tabs */}
             <div className="shrink-0 bg-white border border-blue-100 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-pink-500 text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -635,8 +635,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                     onClick={() => setPatientTab(t.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                       patientTab === t.id
-                        ? "bg-gradient-to-r from-blue-600 to-pink-500 text-white shadow-xs"
-                        : "bg-blue-50 text-blue-900 hover:bg-pink-50 hover:text-pink-700"
+                        ? "bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900 shadow-xs"
+                        : "bg-sky-50 text-slate-700 hover:bg-pink-50 hover:text-pink-700"
                     }`}
                   >
                     {t.icon}
@@ -1088,8 +1088,8 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                     onClick={() => setAdminTab(item.id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                       adminTab === item.id
-                        ? "bg-gradient-to-r from-blue-600 to-pink-500 text-white"
-                        : "text-blue-950 hover:bg-blue-50"
+                        ? "bg-gradient-to-r from-sky-300 to-pink-300 text-slate-900"
+                        : "text-slate-700 hover:bg-sky-50"
                     }`}
                   >
                     {item.icon}
