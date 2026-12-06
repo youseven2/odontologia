@@ -101,20 +101,53 @@ export function downloadIcsFile(apt: Appointment): void {
   URL.revokeObjectURL(url);
 }
 
-export function downloadQuotePDF(quote: Quote): void {
-  const doc = new jsPDF();
+async function loadClinicLogoDataUrl(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Logo load failed"));
+      img.src = "/logo-emanuel25.png";
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth || 300;
+    canvas.height = img.naturalHeight || 100;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    return canvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
+}
 
-  // Header Banner
-  doc.setFillColor(13, 148, 136); // teal-600
-  doc.rect(0, 0, 210, 34, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(18);
+export async function downloadQuotePDF(quote: Quote): Promise<void> {
+  const doc = new jsPDF();
+  const logoData = await loadClinicLogoDataUrl();
+
+  // Header Banner (white with soft teal/sky accent bar)
+  doc.setFillColor(240, 253, 250);
+  doc.rect(0, 0, 210, 36, "F");
+  doc.setFillColor(14, 165, 233);
+  doc.rect(0, 34, 210, 2, "F");
+
+  if (logoData) {
+    doc.addImage(logoData, "PNG", 12, 4, 62, 24);
+  }
+
+  const textX = logoData ? 80 : 14;
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.text(CLINIC_INFO.name, 14, 15);
-  doc.setFontSize(9);
+  doc.text(CLINIC_INFO.name, textX, 13);
+  doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
-  doc.text(`${CLINIC_INFO.tagline} | RIF: ${CLINIC_INFO.rif}`, 14, 22);
-  doc.text(`${CLINIC_INFO.address} | Tel: ${CLINIC_INFO.phone}`, 14, 28);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`${CLINIC_INFO.tagline} | RIF: ${CLINIC_INFO.rif}`, textX, 19);
+  doc.text(`${CLINIC_INFO.address}`, textX, 24.5, { maxWidth: 120 });
+  doc.text(`Tel: ${CLINIC_INFO.phone} | ${CLINIC_INFO.email}`, textX, 31);
 
   // Document Title
   doc.setTextColor(15, 23, 42);
@@ -194,19 +227,30 @@ export function downloadQuotePDF(quote: Quote): void {
   doc.save(`${quote.code}-${quote.patientCedula}.pdf`);
 }
 
-export function downloadPaymentReceiptPDF(payment: Payment, quote?: Quote): void {
+export async function downloadPaymentReceiptPDF(payment: Payment, quote?: Quote): Promise<void> {
   const doc = new jsPDF();
+  const logoData = await loadClinicLogoDataUrl();
 
-  doc.setFillColor(15, 23, 42); // slate-900
-  doc.rect(0, 0, 210, 32, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(17);
+  doc.setFillColor(248, 250, 252);
+  doc.rect(0, 0, 210, 36, "F");
+  doc.setFillColor(236, 72, 153);
+  doc.rect(0, 34, 210, 2, "F");
+
+  if (logoData) {
+    doc.addImage(logoData, "PNG", 12, 4, 62, 24);
+  }
+
+  const textX = logoData ? 80 : 14;
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.text(CLINIC_INFO.name, 14, 14);
-  doc.setFontSize(9);
+  doc.text(CLINIC_INFO.name, textX, 13);
+  doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
-  doc.text(`COMPROBANTE OFICIAL DE PAGO | RIF: ${CLINIC_INFO.rif}`, 14, 21);
-  doc.text(`${CLINIC_INFO.address}`, 14, 27);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`COMPROBANTE OFICIAL DE PAGO | RIF: ${CLINIC_INFO.rif}`, textX, 19);
+  doc.text(`${CLINIC_INFO.address}`, textX, 24.5, { maxWidth: 120 });
+  doc.text(`Tel: ${CLINIC_INFO.phone} | ${CLINIC_INFO.email}`, textX, 31);
 
   doc.setTextColor(13, 148, 136);
   doc.setFontSize(15);

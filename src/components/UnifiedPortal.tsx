@@ -116,12 +116,16 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   // Patient Tabs
   const [patientTab, setPatientTab] = useState<PatientTab>(
-    initialTab === "agendar" ? "agendar" : "menu"
+    initialTab === "agendar" ? "agendar" : "historia"
   );
 
   // Admin Tabs
-  const [adminTab, setAdminTab] = useState<AdminTab>("menu");
+  const [adminTab, setAdminTab] = useState<AdminTab>("dashboard");
   const [userSearch, setUserSearch] = useState("");
+  const [abonoQuoteId, setAbonoQuoteId] = useState<string | null>(null);
+  const [abonoAmount, setAbonoAmount] = useState("");
+  const [abonoMethod, setAbonoMethod] = useState<PaymentMethod>("Efectivo");
+  const [abonoRef, setAbonoRef] = useState("");
 
   // Dates (SSR-safe)
   const [todayStr, setTodayStr] = useState("2026-12-06");
@@ -297,12 +301,11 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
   const filteredPatients = useMemo(() => {
     const q = patientQuery.trim().toLowerCase();
-    if (!q) return db.patients;
+    if (!q) return [];
     return db.patients.filter(
       (p) =>
         p.cedula.toLowerCase().includes(q) ||
-        p.fullName.toLowerCase().includes(q) ||
-        p.gmail.toLowerCase().includes(q)
+        p.fullName.toLowerCase().includes(q)
     );
   }, [db.patients, patientQuery]);
 
@@ -591,33 +594,22 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         {/* CASE B: VALIDATED PATIENT VIEW */}
         {patient && !isAdmin && (
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
-            {/* Patient Header & Tabs */}
-            <div className="shrink-0 bg-white border border-blue-100 rounded-2xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5" />
+            {/* Patient Header + Horizontal Decorative Menu */}
+            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-300 to-pink-300 text-slate-900 flex items-center justify-center shrink-0">
+                    <UserCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="font-extrabold text-slate-800 text-sm leading-tight">
+                      {patient.fullName}
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      C.I. {patient.cedula} • {patient.gmail}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="font-extrabold text-blue-950 text-sm sm:text-base leading-tight">
-                    {patient.fullName}
-                  </h2>
-                  <p className="text-[11px] text-slate-500">
-                    Paciente Validado • C.I. {patient.cedula} • {patient.gmail}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {patientTab !== "menu" && (
-                  <button
-                    type="button"
-                    onClick={() => setPatientTab("menu")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Menú Paciente
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => setActivePatientId(null)}
@@ -627,52 +619,45 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                   Salir
                 </button>
               </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <DentalMenuButton
+                  label="Mi Historia"
+                  icon="tooth"
+                  gradient="from-pink-400 via-purple-400 to-sky-400"
+                  iconColor="text-pink-500"
+                  active={patientTab === "historia"}
+                  onClick={() => setPatientTab("historia")}
+                />
+                <DentalMenuButton
+                  label="Cotización"
+                  icon="quote"
+                  gradient="from-cyan-400 via-sky-400 to-indigo-400"
+                  iconColor="text-cyan-600"
+                  active={patientTab === "cotizacion"}
+                  onClick={() => setPatientTab("cotizacion")}
+                />
+                <DentalMenuButton
+                  label="Métodos de Pago"
+                  icon="payment"
+                  gradient="from-emerald-400 via-teal-400 to-cyan-400"
+                  iconColor="text-emerald-600"
+                  active={patientTab === "pagos"}
+                  onClick={() => setPatientTab("pagos")}
+                />
+                <DentalMenuButton
+                  label="Agendar Cita"
+                  icon="calendar"
+                  gradient="from-rose-400 via-pink-400 to-amber-300"
+                  iconColor="text-rose-500"
+                  active={patientTab === "agendar"}
+                  onClick={() => setPatientTab("agendar")}
+                />
+              </div>
             </div>
 
             {/* Scrollable Internal Panel */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
-              {patientTab === "menu" && (
-                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-center min-h-[360px] gap-6">
-                  <div className="text-center">
-                    <h3 className="text-lg font-extrabold text-slate-800">
-                      Menú del Paciente
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Selecciona el módulo odontológico que deseas consultar
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                    <DentalMenuButton
-                      label="Mi Historia"
-                      icon="tooth"
-                      gradient="from-pink-400 via-purple-400 to-sky-400"
-                      iconColor="text-pink-500"
-                      onClick={() => setPatientTab("historia")}
-                    />
-                    <DentalMenuButton
-                      label="Cotización"
-                      icon="quote"
-                      gradient="from-cyan-400 via-sky-400 to-indigo-400"
-                      iconColor="text-cyan-600"
-                      onClick={() => setPatientTab("cotizacion")}
-                    />
-                    <DentalMenuButton
-                      label="Métodos de Pago"
-                      icon="payment"
-                      gradient="from-emerald-400 via-teal-400 to-cyan-400"
-                      iconColor="text-emerald-600"
-                      onClick={() => setPatientTab("pagos")}
-                    />
-                    <DentalMenuButton
-                      label="Agendar Cita"
-                      icon="calendar"
-                      gradient="from-rose-400 via-pink-400 to-amber-300"
-                      iconColor="text-rose-500"
-                      onClick={() => setPatientTab("agendar")}
-                    />
-                  </div>
-                </div>
-              )}
               {patientTab === "historia" && (
                 <div className="space-y-3">
                   <div className="bg-white border border-blue-100 rounded-xl p-3 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
@@ -1085,139 +1070,117 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         {/* CASE C: VALIDATED ADMINISTRATOR VIEW */}
         {isAdmin && (
           <div className="flex-1 flex flex-col overflow-hidden gap-3">
-            {/* Admin Top Bar */}
-            <div className="shrink-0 bg-white border border-blue-100 rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {adminTab !== "menu" && (
+            {/* Admin Top Bar with Horizontal Decorative Menu (Logs & Usuarios at the end) */}
+            <div className="shrink-0 bg-white/95 border border-emerald-100 rounded-2xl p-3 shadow-xs space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-extrabold text-slate-800">
+                  Panel Odontológico — Centro Odontológico Emanuel.25
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-full">
+                    <ShieldCheck className="w-3.5 h-3.5" /> admin
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setAdminTab("menu")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-100 hover:bg-sky-200 text-slate-800"
+                    onClick={resetDemoData}
+                    className="p-1.5 rounded-lg border border-sky-200 text-sky-700 hover:bg-sky-50"
+                    title="Reiniciar Demo"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Menú Principal
+                    <RefreshCw className="w-3.5 h-3.5" />
                   </button>
-                )}
-                <span className="text-xs sm:text-sm font-extrabold text-slate-800">
-                  {adminTab === "menu" ? "Menú del Consultorio" : `Módulo: ${adminTab.toUpperCase()}`}
-                </span>
+                  <button
+                    type="button"
+                    onClick={logoutAdmin}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Salir
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-full">
-                  <ShieldCheck className="w-3.5 h-3.5" /> admin
-                </span>
-                <button
-                  type="button"
-                  onClick={resetDemoData}
-                  className="p-1.5 rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50"
-                  title="Reiniciar Demo"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={logoutAdmin}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Salir
-                </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {(
+                  [
+                    {
+                      id: "dashboard",
+                      label: "Resumen",
+                      icon: "mirror",
+                      gradient: "from-pink-400 via-purple-400 to-sky-400",
+                      iconColor: "text-pink-500",
+                    },
+                    {
+                      id: "agenda",
+                      label: "Agenda",
+                      icon: "calendar",
+                      gradient: "from-cyan-400 via-sky-400 to-indigo-400",
+                      iconColor: "text-cyan-600",
+                    },
+                    {
+                      id: "pacientes",
+                      label: "Odontograma",
+                      icon: "tooth",
+                      gradient: "from-rose-400 via-pink-400 to-amber-300",
+                      iconColor: "text-rose-500",
+                    },
+                    {
+                      id: "presupuestos",
+                      label: "Cotización",
+                      icon: "quote",
+                      gradient: "from-sky-400 via-blue-400 to-purple-400",
+                      iconColor: "text-sky-600",
+                    },
+                    {
+                      id: "contabilidad",
+                      label: "Contabilidad",
+                      icon: "accounting",
+                      gradient: "from-amber-400 via-orange-400 to-rose-400",
+                      iconColor: "text-amber-600",
+                    },
+                    {
+                      id: "web",
+                      label: "Carrusel Home",
+                      icon: "carousel",
+                      gradient: "from-pink-400 via-rose-400 to-orange-300",
+                      iconColor: "text-pink-600",
+                    },
+                    {
+                      id: "logs",
+                      label: "Logs Sistema",
+                      icon: "logs",
+                      gradient: "from-teal-400 via-emerald-400 to-sky-400",
+                      iconColor: "text-teal-600",
+                    },
+                    {
+                      id: "usuarios",
+                      label: "Usuarios",
+                      icon: "users",
+                      gradient: "from-emerald-400 via-teal-400 to-cyan-400",
+                      iconColor: "text-emerald-600",
+                    },
+                  ] as Array<{
+                    id: AdminTab;
+                    label: string;
+                    icon: DentalIconName;
+                    gradient: string;
+                    iconColor: string;
+                  }>
+                ).map((m) => (
+                  <DentalMenuButton
+                    key={m.id}
+                    label={m.label}
+                    icon={m.icon}
+                    gradient={m.gradient}
+                    iconColor={m.iconColor}
+                    active={adminTab === m.id}
+                    onClick={() => setAdminTab(m.id)}
+                  />
+                ))}
               </div>
             </div>
 
             {/* Admin Scrollable Workspace */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
-              {adminTab === "menu" && (
-                <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col items-center justify-center min-h-[380px] gap-6">
-                  <div className="text-center">
-                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-800">
-                      Panel de Control Odontológico
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Selecciona un módulo para gestionar el consultorio
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                    {(
-                      [
-                        {
-                          id: "dashboard",
-                          label: "Resumen",
-                          icon: "mirror",
-                          gradient: "from-pink-400 via-purple-400 to-sky-400",
-                          iconColor: "text-pink-500",
-                        },
-                        {
-                          id: "usuarios",
-                          label: "Usuarios",
-                          icon: "users",
-                          gradient: "from-emerald-400 via-teal-400 to-cyan-400",
-                          iconColor: "text-emerald-600",
-                        },
-                        {
-                          id: "agenda",
-                          label: "Agenda",
-                          icon: "calendar",
-                          gradient: "from-cyan-400 via-sky-400 to-indigo-400",
-                          iconColor: "text-cyan-600",
-                        },
-                        {
-                          id: "pacientes",
-                          label: "Odontograma",
-                          icon: "tooth",
-                          gradient: "from-rose-400 via-pink-400 to-amber-300",
-                          iconColor: "text-rose-500",
-                        },
-                        {
-                          id: "presupuestos",
-                          label: "Presupuestos PDF",
-                          icon: "quote",
-                          gradient: "from-sky-400 via-blue-400 to-purple-400",
-                          iconColor: "text-sky-600",
-                        },
-                        {
-                          id: "contabilidad",
-                          label: "Contabilidad",
-                          icon: "accounting",
-                          gradient: "from-amber-400 via-orange-400 to-rose-400",
-                          iconColor: "text-amber-600",
-                        },
-                        {
-                          id: "web",
-                          label: "Carrusel Home",
-                          icon: "carousel",
-                          gradient: "from-pink-400 via-rose-400 to-orange-300",
-                          iconColor: "text-pink-600",
-                        },
-                        {
-                          id: "logs",
-                          label: "Logs Sistema",
-                          icon: "logs",
-                          gradient: "from-teal-400 via-emerald-400 to-sky-400",
-                          iconColor: "text-teal-600",
-                        },
-                      ] as Array<{
-                        id: AdminTab;
-                        label: string;
-                        icon: DentalIconName;
-                        gradient: string;
-                        iconColor: string;
-                      }>
-                    ).map((m) => (
-                      <DentalMenuButton
-                        key={m.id}
-                        label={m.label}
-                        icon={m.icon}
-                        gradient={m.gradient}
-                        iconColor={m.iconColor}
-                        onClick={() => setAdminTab(m.id)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
 
               {adminTab === "usuarios" && (
                 <div className="bg-white border border-emerald-100 rounded-2xl p-5 shadow-xs space-y-4">
@@ -1595,23 +1558,42 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                 <div className="space-y-3">
                   <div className="bg-white border border-blue-100 rounded-2xl p-4 shadow-xs space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="relative flex-1 max-w-sm">
+                      <div className="relative flex-1 max-w-md">
                         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                         <input
                           value={patientQuery}
                           onChange={(e) => setPatientQuery(e.target.value)}
-                          placeholder="Buscar por Cédula, Nombre o Gmail..."
-                          className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-blue-200 text-xs"
+                          placeholder="Buscar paciente por número de cédula o nombres..."
+                          className="w-full pl-9 pr-3 py-2 rounded-xl border border-sky-200 text-xs"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => setShowNewPatient(!showNewPatient)}
-                        className="inline-flex items-center gap-1 bg-pink-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl"
+                        className="inline-flex items-center gap-1 bg-pink-300 hover:bg-pink-400 text-slate-900 text-xs font-bold px-3.5 py-2 rounded-xl"
                       >
                         <Plus className="w-3.5 h-3.5" /> Nuevo Paciente
                       </button>
                     </div>
+
+                    {filteredPatients.length > 0 && (
+                      <div className="divide-y divide-slate-100 border border-sky-100 rounded-xl overflow-hidden bg-sky-50/40">
+                        {filteredPatients.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPatientId(p.id);
+                              setPatientQuery("");
+                            }}
+                            className="w-full text-left px-3 py-2 text-xs hover:bg-sky-100/70 flex items-center justify-between"
+                          >
+                            <span className="font-bold text-slate-800">{p.fullName}</span>
+                            <span className="text-slate-500">C.I. {p.cedula}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     {showNewPatient && (
                       <form
@@ -1669,40 +1651,161 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         />
                         <button
                           type="submit"
-                          className="bg-blue-600 text-white font-bold rounded-lg text-xs"
+                          className="bg-sky-300 text-slate-900 font-bold rounded-lg text-xs"
                         >
                           Guardar
                         </button>
                       </form>
                     )}
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {filteredPatients.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setSelectedPatientId(p.id)}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-bold ${
-                            activeAdminPatient?.id === p.id
-                              ? "bg-blue-600 text-white border-blue-600"
-                              : "bg-blue-50/50 text-blue-950 border-blue-100"
-                          }`}
-                        >
-                          {p.fullName} (C.I. {p.cedula})
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   {activeAdminPatient && (
-                    <Odontogram
-                      odontogram={activeAdminPatient.odontogram}
-                      editable={true}
-                      onUpdateTooth={(toothNum, patch) =>
-                        updateTooth(activeAdminPatient.id, toothNum, patch)
-                      }
-                      onGenerateQuoteFromTeeth={handleGenerateQuoteFromTeeth}
-                    />
+                    <>
+                      {/* Historia Clínica + Abonos del Paciente */}
+                      <div className="bg-white border border-emerald-100 rounded-2xl p-4 shadow-xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="font-extrabold text-slate-800 text-sm sm:text-base">
+                              Historia Clínica: {activeAdminPatient.fullName} (C.I.{" "}
+                              {activeAdminPatient.cedula})
+                            </h3>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              <strong>Notas médicas:</strong>{" "}
+                              {activeAdminPatient.medicalNotes || "Sin observaciones."} •{" "}
+                              <strong>Alergias:</strong> {activeAdminPatient.allergies || "Ninguna"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Pending Quotes + Abono option inside Patient History */}
+                        {db.quotes
+                          .filter(
+                            (q) =>
+                              q.patientId === activeAdminPatient.id &&
+                              q.total - q.paidAmount > 0
+                          )
+                          .map((q) => {
+                            const bal = Math.max(0, q.total - q.paidAmount);
+                            return (
+                              <div
+                                key={q.id}
+                                className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                              >
+                                <div>
+                                  <span className="font-bold text-slate-800">
+                                    {q.code} — {q.title}
+                                  </span>
+                                  <span className="block text-slate-600">
+                                    Total: ${q.total.toFixed(2)} | Abonado: $
+                                    {q.paidAmount.toFixed(2)} | Saldo: ${bal.toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setAbonoQuoteId(q.id);
+                                      setAbonoAmount(String(Math.min(bal, Math.round(bal / 2) || bal)));
+                                    }}
+                                    className="bg-pink-300 hover:bg-pink-400 text-slate-900 font-bold px-3 py-1.5 rounded-lg"
+                                  >
+                                    Registrar Abono
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => downloadQuotePDF(q)}
+                                    className="bg-sky-200 hover:bg-sky-300 text-slate-900 font-bold px-3 py-1.5 rounded-lg"
+                                  >
+                                    Cotización PDF
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                        {abonoQuoteId &&
+                          db.quotes.some(
+                            (q) =>
+                              q.id === abonoQuoteId &&
+                              q.patientId === activeAdminPatient.id
+                          ) && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const amt = Number(abonoAmount);
+                                if (isNaN(amt) || amt <= 0) return;
+                                registerPayment({
+                                  quoteId: abonoQuoteId,
+                                  amount: amt,
+                                  method: abonoMethod,
+                                  reference:
+                                    abonoRef.trim() ||
+                                    `ABONO-${Date.now().toString().slice(-4)}`,
+                                  notes: `Abono registrado desde Historia del Paciente`,
+                                });
+                                setAbonoQuoteId(null);
+                                setAbonoAmount("");
+                                setAbonoRef("");
+                              }}
+                              className="p-3 rounded-xl bg-sky-50 border border-sky-200 grid grid-cols-1 sm:grid-cols-4 gap-2"
+                            >
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="1"
+                                required
+                                placeholder="Monto Abono USD"
+                                value={abonoAmount}
+                                onChange={(e) => setAbonoAmount(e.target.value)}
+                                className="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs bg-white"
+                              />
+                              <select
+                                value={abonoMethod}
+                                onChange={(e) =>
+                                  setAbonoMethod(e.target.value as PaymentMethod)
+                                }
+                                className="rounded-lg border border-sky-200 px-2 py-1.5 text-xs bg-white"
+                              >
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Pago Móvil">Pago Móvil</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Tarjeta">Tarjeta</option>
+                                <option value="Zelle">Zelle</option>
+                              </select>
+                              <input
+                                placeholder="Referencia"
+                                value={abonoRef}
+                                onChange={(e) => setAbonoRef(e.target.value)}
+                                className="rounded-lg border border-sky-200 px-2.5 py-1.5 text-xs bg-white"
+                              />
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="submit"
+                                  className="flex-1 bg-emerald-500 text-white font-bold rounded-lg text-xs py-1.5"
+                                >
+                                  Confirmar Abono
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setAbonoQuoteId(null)}
+                                  className="px-2.5 bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </form>
+                          )}
+                      </div>
+
+                      <Odontogram
+                        odontogram={activeAdminPatient.odontogram}
+                        editable={true}
+                        onUpdateTooth={(toothNum, patch) =>
+                          updateTooth(activeAdminPatient.id, toothNum, patch)
+                        }
+                        onGenerateQuoteFromTeeth={handleGenerateQuoteFromTeeth}
+                      />
+                    </>
                   )}
                 </div>
               )}
@@ -1854,21 +1957,33 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                               <Download className="w-3 h-3" /> Cotización PDF
                             </button>
                             {bal > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  registerPayment({
-                                    quoteId: q.id,
-                                    amount: bal,
-                                    method: "Efectivo",
-                                    reference: `CAJA-${Date.now().toString().slice(-4)}`,
-                                    notes: `Pago en consultorio (${q.code})`,
-                                  })
-                                }
-                                className="bg-emerald-600 text-white px-3 py-1 rounded-lg font-bold"
-                              >
-                                Cobrar Saldo (${bal.toFixed(2)})
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAbonoQuoteId(q.id);
+                                    setAbonoAmount(String(Math.min(bal, Math.round(bal / 2) || bal)));
+                                  }}
+                                  className="bg-pink-300 hover:bg-pink-400 text-slate-900 px-3 py-1 rounded-lg font-bold"
+                                >
+                                  Abonar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    registerPayment({
+                                      quoteId: q.id,
+                                      amount: bal,
+                                      method: "Efectivo",
+                                      reference: `CAJA-${Date.now().toString().slice(-4)}`,
+                                      notes: `Pago en consultorio (${q.code})`,
+                                    })
+                                  }
+                                  className="bg-emerald-600 text-white px-3 py-1 rounded-lg font-bold"
+                                >
+                                  Cobrar Saldo (${bal.toFixed(2)})
+                                </button>
+                              </>
                             )}
                             {pays.map((p) => (
                               <button
@@ -1881,6 +1996,74 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                               </button>
                             ))}
                           </div>
+                          {abonoQuoteId === q.id && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const amt = Number(abonoAmount);
+                                if (isNaN(amt) || amt <= 0) return;
+                                registerPayment({
+                                  quoteId: q.id,
+                                  amount: amt,
+                                  method: abonoMethod,
+                                  reference:
+                                    abonoRef.trim() ||
+                                    `ABONO-${Date.now().toString().slice(-4)}`,
+                                  notes: `Abono a cotización ${q.code}`,
+                                });
+                                setAbonoQuoteId(null);
+                                setAbonoAmount("");
+                                setAbonoRef("");
+                              }}
+                              className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-2"
+                            >
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="1"
+                                max={bal}
+                                required
+                                placeholder="Monto Abono USD"
+                                value={abonoAmount}
+                                onChange={(e) => setAbonoAmount(e.target.value)}
+                                className="rounded-lg border border-sky-200 px-2.5 py-1 text-xs"
+                              />
+                              <select
+                                value={abonoMethod}
+                                onChange={(e) =>
+                                  setAbonoMethod(e.target.value as PaymentMethod)
+                                }
+                                className="rounded-lg border border-sky-200 px-2 py-1 text-xs bg-white"
+                              >
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Pago Móvil">Pago Móvil</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Tarjeta">Tarjeta</option>
+                                <option value="Zelle">Zelle</option>
+                              </select>
+                              <input
+                                placeholder="Referencia"
+                                value={abonoRef}
+                                onChange={(e) => setAbonoRef(e.target.value)}
+                                className="rounded-lg border border-sky-200 px-2.5 py-1 text-xs"
+                              />
+                              <div className="flex gap-1">
+                                <button
+                                  type="submit"
+                                  className="flex-1 bg-emerald-500 text-white font-bold rounded-lg text-xs py-1"
+                                >
+                                  Confirmar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setAbonoQuoteId(null)}
+                                  className="px-2 bg-slate-200 text-slate-700 font-bold rounded-lg text-xs"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </form>
+                          )}
                         </div>
                       );
                     })}

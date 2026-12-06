@@ -102,18 +102,28 @@ export function DentalMenuButton({
     <button
       type="button"
       onClick={onClick}
-      className={`group relative inline-flex items-center transition-transform hover:scale-[1.02] active:scale-[0.99] cursor-pointer ${
-        active ? "scale-[1.02]" : ""
+      className={`group relative inline-flex items-center transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] active:scale-[0.98] cursor-pointer shrink-0 ${
+        active ? "-translate-y-0.5 scale-[1.03]" : ""
       }`}
     >
-      {/* Pill Body with Gradient Border */}
-      <div className={`p-[2.5px] rounded-full bg-gradient-to-r ${gradient} shadow-md`}>
+      {/* Pill Body with Decorative Gradient Border */}
+      <div
+        className={`p-[2.5px] rounded-full bg-gradient-to-r ${gradient} ${
+          active ? "shadow-lg ring-2 ring-pink-300/60" : "shadow-md group-hover:shadow-lg"
+        }`}
+      >
         <div
-          className={`rounded-full pl-5 pr-10 py-2.5 min-w-[165px] sm:min-w-[185px] text-left transition-colors ${
-            active ? "bg-sky-50/90" : "bg-white group-hover:bg-slate-50"
+          className={`rounded-full pl-4 pr-8 py-1.5 sm:py-2 text-left transition-colors ${
+            active
+              ? `bg-gradient-to-r ${gradient} text-white`
+              : "bg-white group-hover:bg-slate-50 text-slate-700"
           }`}
         >
-          <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-600 block whitespace-nowrap">
+          <span
+            className={`text-[11px] sm:text-xs font-extrabold uppercase tracking-wider block whitespace-nowrap ${
+              active ? "text-white drop-shadow-2xs" : "text-slate-700"
+            }`}
+          >
             {label}
           </span>
         </div>
@@ -121,10 +131,10 @@ export function DentalMenuButton({
 
       {/* Overlapping Circular Dental Icon Badge on the Right */}
       <div
-        className={`-ml-7 w-12 h-12 rounded-full p-[3px] bg-gradient-to-br ${gradient} shadow-md shrink-0`}
+        className={`-ml-5 w-9 h-9 sm:w-10 sm:h-10 rounded-full p-[2.5px] bg-gradient-to-br ${gradient} shadow-md shrink-0`}
       >
         <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
-          <DentalSvgIcon name={icon} className={`w-5 h-5 ${iconColor}`} />
+          <DentalSvgIcon name={icon} className={`w-4 h-4 sm:w-4.5 sm:h-4.5 ${iconColor}`} />
         </div>
       </div>
     </button>
