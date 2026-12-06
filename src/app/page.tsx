@@ -74,17 +74,17 @@ export default function HomePage() {
 
   const scale = {
     celular: {
-      pad: "px-4 py-2",
+      pad: "px-4 pt-2 pb-20",
       h1: "text-2xl leading-tight",
       p: "text-xs",
-      cardH: "h-[270px]",
-      flyerH: "h-32",
+      cardH: "min-h-[260px]",
+      flyerH: "h-40",
     },
     tablet: {
-      pad: "px-8 py-4",
+      pad: "px-8 py-4 pb-20",
       h1: "text-3xl leading-tight",
       p: "text-sm",
-      cardH: "h-[380px]",
+      cardH: "h-[360px]",
       flyerH: "h-48",
     },
     computadora: {
@@ -104,7 +104,7 @@ export default function HomePage() {
   }[device];
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col relative bg-gradient-to-br from-white via-emerald-50/55 to-teal-50/60">
+    <div className="min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden flex flex-col relative bg-gradient-to-br from-white via-emerald-50/55 to-teal-50/60">
       {/* VioCare Ambient Radial Glows + Subtle Concentric Rings */}
       <div className="pointer-events-none absolute -top-24 -left-24 w-[460px] h-[460px] rounded-full bg-cyan-200/40 blur-3xl" />
       <div className="pointer-events-none absolute top-16 right-0 w-[440px] h-[440px] rounded-full bg-pink-200/40 blur-3xl" />
@@ -120,16 +120,16 @@ export default function HomePage() {
 
       <Navbar />
 
-      {/* Main Single-Window Split Hero */}
+      {/* Main Responsive Split Hero */}
       <main
-        className={`relative z-10 flex-1 overflow-hidden max-w-7xl w-full mx-auto ${scale.pad} flex items-center`}
+        className={`relative z-10 flex-1 lg:overflow-hidden max-w-7xl w-full mx-auto ${scale.pad} flex items-center`}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 w-full items-center">
           {/* Left Column: VioCare Typography & Pill CTAs */}
-          <div className="lg:col-span-6 space-y-5">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 border border-pink-200 text-slate-700 text-xs font-bold shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-pink-500" />
-              {CLINIC_INFO.doctorName} • {CLINIC_INFO.name}
+          <div className="lg:col-span-6 space-y-3 sm:space-y-5 text-center lg:text-left">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-pink-200 text-slate-700 text-[11px] sm:text-xs font-bold shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+              <span className="truncate">{CLINIC_INFO.doctorName} • {CLINIC_INFO.name}</span>
             </span>
 
             <h1 className={`${scale.h1} font-extrabold text-slate-700 tracking-tight`}>
@@ -139,16 +139,16 @@ export default function HomePage() {
               </span>
             </h1>
 
-            <p className={`${scale.p} text-slate-500 leading-relaxed max-w-xl`}>
+            <p className={`${scale.p} text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0`}>
               Atención odontológica especializada con tecnología avanzada y un enfoque
               humano bajo el cuidado de la <strong>{CLINIC_INFO.doctorName}</strong>.
               Te acompañamos con cercanía, precisión y dedicación.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
               <Link
                 href="/portal"
-                className="inline-flex items-center justify-center bg-gradient-to-r from-pink-400 to-rose-400 hover:opacity-95 text-white font-bold px-7 py-3 rounded-full text-sm shadow-md transition-all"
+                className="inline-flex items-center justify-center bg-gradient-to-r from-pink-400 to-rose-400 hover:opacity-95 text-white font-bold px-6 sm:px-7 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm shadow-md transition-all"
               >
                 AGENDA TU CITA
               </Link>
@@ -156,7 +156,7 @@ export default function HomePage() {
                 href={CLINIC_INFO.mapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold px-6 py-3 rounded-full text-sm shadow-2xs transition-colors"
+                className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm shadow-2xs transition-colors"
               >
                 <MapPin className="w-4 h-4 text-cyan-500" />
                 Clínica Venezuela
@@ -165,7 +165,7 @@ export default function HomePage() {
           </div>
 
           {/* Right Column: Framed Pastel Card with Rotating Carousel */}
-          <div className="lg:col-span-6 pr-6 sm:pr-10">
+          <div className="lg:col-span-6 lg:pr-10">
             <div className="p-2 rounded-[30px] bg-gradient-to-br from-pink-200/80 via-white to-cyan-200/80 shadow-xl">
               <div
                 className={`bg-white/95 rounded-[24px] p-4 sm:p-5 flex flex-col justify-between ${scale.cardH}`}
@@ -326,8 +326,8 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Floating Location & WhatsApp Buttons (Right Edge) */}
-      <div className="fixed right-3 sm:right-5 bottom-8 z-40 flex flex-col items-center gap-2.5">
+      {/* Floating Location & WhatsApp Buttons (Bottom Right on mobile, Vertical Right Edge on desktop) */}
+      <div className="fixed right-3 sm:right-5 bottom-3 sm:bottom-8 z-40 flex flex-row sm:flex-col items-center gap-2.5">
         <a
           href={CLINIC_INFO.mapsUrl}
           target="_blank"

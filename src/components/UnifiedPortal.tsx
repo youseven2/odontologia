@@ -434,10 +434,10 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   };
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-gradient-to-br from-white via-emerald-50/80 to-teal-100/70">
+    <div className="min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden flex flex-col bg-gradient-to-br from-white via-emerald-50/80 to-teal-100/70">
       <Navbar />
 
-      <main className="flex-1 overflow-hidden max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col">
+      <main className="flex-1 lg:overflow-hidden max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col">
         {/* CASE A: NOT AUTHENTICATED -> UNIFIED VALIDATION SCREEN */}
         {!isAdmin && !patient && (
           <div className="flex-1 overflow-y-auto flex items-center justify-center">
