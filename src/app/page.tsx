@@ -16,12 +16,9 @@ import {
   Sparkles,
 } from "lucide-react";
 
-type CarouselFilter = "todos" | "trabajos" | "descuentos";
-
 export default function HomePage() {
   const { db } = useClinic();
   const device = useDeviceType();
-  const [filter, setFilter] = useState<CarouselFilter>("todos");
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
 
@@ -46,9 +43,6 @@ export default function HomePage() {
       imageUrl: d.imageUrl,
     }));
 
-    if (filter === "trabajos") return workSlides;
-    if (filter === "descuentos") return discountSlides;
-
     const mixed = [];
     const max = Math.max(workSlides.length, discountSlides.length);
     for (let i = 0; i < max; i++) {
@@ -56,11 +50,7 @@ export default function HomePage() {
       if (discountSlides[i]) mixed.push(discountSlides[i]);
     }
     return mixed;
-  }, [db.showcaseWorks, db.discounts, filter]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [filter]);
+  }, [db.showcaseWorks, db.discounts]);
 
   useEffect(() => {
     if (!isPlaying || slides.length <= 1) return;
@@ -171,62 +161,35 @@ export default function HomePage() {
                 className={`bg-white/95 rounded-[24px] p-4 sm:p-5 flex flex-col justify-between ${scale.cardH}`}
               >
                 {/* Carousel Header Controls */}
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                  <div className="flex items-center gap-1.5">
-                    {(
-                      [
-                        { id: "todos", label: "Todo" },
-                        { id: "trabajos", label: "Trabajos" },
-                        { id: "descuentos", label: "Descuentos" },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setFilter(f.id)}
-                        className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                          filter === f.id
-                            ? f.id === "descuentos"
-                              ? "bg-pink-300 text-slate-900"
-                              : "bg-sky-200 text-slate-900"
-                            : "bg-slate-100 text-slate-600 hover:bg-emerald-50"
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsPlaying(!isPlaying)}
-                      className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
-                      title={isPlaying ? "Pausar" : "Reanudar"}
-                    >
-                      {isPlaying ? (
-                        <Pause className="w-3.5 h-3.5" />
-                      ) : (
-                        <Play className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)
-                      }
-                      className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveIndex((prev) => (prev + 1) % slides.length)}
-                      className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
+                <div className="flex items-center justify-end gap-1 pb-2 border-b border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setIsPlaying(!isPlaying)}
+                    className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
+                    title={isPlaying ? "Pausar" : "Reanudar"}
+                  >
+                    {isPlaying ? (
+                      <Pause className="w-3.5 h-3.5" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)
+                    }
+                    className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex((prev) => (prev + 1) % slides.length)}
+                    className="p-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
 
                 {/* Slide Content */}
