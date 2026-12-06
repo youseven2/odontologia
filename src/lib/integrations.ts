@@ -331,6 +331,148 @@ function hexToRgb(hex: string): [number, number, number] {
   return [r, g, b];
 }
 
+function renderOdontogramCanvasDataUrl(patient: Patient): string | null {
+  if (typeof window === "undefined") return null;
+  const w = 1120;
+  const h = 360;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+
+  const upperOffsets = [22, 15, 10, 6, 3, 1, 0, 0];
+  const lowerOffsets = [0, 3, 7, 12, 16, 20, 22, 23];
+
+  const drawTooth = (num: number, cx: number, cy: number, isUpper: boolean) => {
+    const rec = patient.odontogram[num];
+    const cond = rec?.condition ?? "sano";
+    const meta = CONDITION_META[cond];
+    const lastDigit = num % 10;
+    const isMolar = lastDigit >= 6;
+    const fill = cond === "sano" ? "#f0fdfa" : meta.bg;
+    const stroke = meta.color;
+
+    ctx.save();
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle = fill;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+
+    // Draw Roots
+    ctx.beginPath();
+    if (isUpper) {
+      if (isMolar) {
+        ctx.moveTo(cx - 12, cy - 2);
+        ctx.lineTo(cx - 14, cy - 24);
+        ctx.lineTo(cx - 6, cy - 10);
+        ctx.lineTo(cx, cy - 26);
+        ctx.lineTo(cx + 6, cy - 10);
+        ctx.lineTo(cx + 14, cy - 24);
+        ctx.lineTo(cx + 12, cy - 2);
+      } else {
+        ctx.moveTo(cx - 10, cy - 2);
+        ctx.lineTo(cx, cy - 26);
+        ctx.lineTo(cx + 10, cy - 2);
+      }
+    } else {
+      if (isMolar) {
+        ctx.moveTo(cx - 12, cy + 2);
+        ctx.lineTo(cx - 14, cy + 24);
+        ctx.lineTo(cx - 6, cy + 10);
+        ctx.lineTo(cx, cy + 26);
+        ctx.lineTo(cx + 6, cy + 10);
+        ctx.lineTo(cx + 14, cy + 24);
+        ctx.lineTo(cx + 12, cy + 2);
+      } else {
+        ctx.moveTo(cx - 10, cy + 2);
+        ctx.lineTo(cx, cy + 26);
+        ctx.lineTo(cx + 10, cy + 2);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Draw Crown
+    const cw = 32;
+    const ch = 32;
+    const rx = isMolar ? 7 : 10;
+    const x0 = cx - cw / 2;
+    const y0 = isUpper ? cy - 2 : cy - ch + 2;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, cw, ch, rx);
+    ctx.fill();
+    ctx.stroke();
+
+    // Occlusal line
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, y0 + ch / 2);
+    ctx.quadraticCurveTo(cx, y0 + (isUpper ? ch / 2 + 5 : ch / 2 - 5), cx + 8, y0 + ch / 2);
+    ctx.globalAlpha = 0.55;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Extraction X
+    if (cond === "extraccion") {
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 5, y0 + 5);
+      ctx.lineTo(x0 + cw - 5, y0 + ch - 5);
+      ctx.moveTo(x0 + cw - 5, y0 + 5);
+      ctx.lineTo(x0 + 5, y0 + ch - 5);
+      ctx.stroke();
+    }
+
+    // FDI Number & Condition Code
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(num), cx, isUpper ? y0 - 30 : y0 + ch + 38);
+
+    ctx.fillStyle = meta.color;
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(meta.short, cx, isUpper ? y0 + ch + 14 : y0 - 6);
+
+    ctx.restore();
+  };
+
+  const step = 62;
+  const startX = 68;
+  const midGap = 28;
+
+  // Upper Arch (18..11 | 21..28)
+  UPPER_RIGHT_TEETH.forEach((num, idx) => {
+    drawTooth(num, startX + idx * step, 74 + upperOffsets[idx], true);
+  });
+  UPPER_LEFT_TEETH.forEach((num, idx) => {
+    drawTooth(num, startX + (idx + 8) * step + midGap, 74 + upperOffsets[7 - idx], true);
+  });
+
+  // Center Divider
+  ctx.strokeStyle = "#f9a8d4";
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(40, 178);
+  ctx.lineTo(w - 40, 178);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Lower Arch (48..41 | 31..38)
+  LOWER_RIGHT_TEETH.forEach((num, idx) => {
+    drawTooth(num, startX + idx * step, 256 + lowerOffsets[idx], false);
+  });
+  LOWER_LEFT_TEETH.forEach((num, idx) => {
+    drawTooth(num, startX + (idx + 8) * step + midGap, 256 + lowerOffsets[7 - idx], false);
+  });
+
+  return canvas.toDataURL("image/png");
+}
+
 export async function downloadPatientHistoryPDF(
   patient: Patient,
   quotes: Quote[],
@@ -338,6 +480,7 @@ export async function downloadPatientHistoryPDF(
 ): Promise<void> {
   const doc = new jsPDF();
   const logoData = await loadClinicLogoDataUrl();
+  const odontogramImg = renderOdontogramCanvasDataUrl(patient);
 
   // Header
   doc.setFillColor(240, 253, 250);
@@ -379,39 +522,16 @@ export async function downloadPatientHistoryPDF(
     maxWidth: 174,
   });
 
-  // Graphical Odontogram (Upper & Lower Arch)
+  // Graphical Odontogram with actual tooth drawings
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");
-  doc.text("MAPA GRÁFICO DENTAL (Verde = Sano / Color = Pieza a Reparar o Tratada)", 14, 87);
+  doc.text("ODONTOGRAMA GRÁFICO (Verde = Sano / Color = Pieza a Reparar o Tratada)", 14, 86);
 
-  const drawArchRow = (teeth: number[], yPos: number) => {
-    const boxW = 10.5;
-    const gap = 0.8;
-    const startX = 14;
-    teeth.forEach((num, idx) => {
-      const rec = patient.odontogram[num];
-      const cond = rec?.condition ?? "sano";
-      const meta = CONDITION_META[cond];
-      const [r, g, b] = hexToRgb(meta.color);
-      const x = startX + idx * (boxW + gap) + (idx >= 8 ? 3 : 0);
-
-      doc.setDrawColor(r, g, b);
-      doc.setFillColor(cond === "sano" ? 240 : 255, cond === "sano" ? 253 : 245, cond === "sano" ? 250 : 245);
-      doc.roundedRect(x, yPos, boxW, 13, 1.5, 1.5, "FD");
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(7.5);
-      doc.setFont("helvetica", "bold");
-      doc.text(String(num), x + boxW / 2, yPos + 5, { align: "center" });
-
-      doc.setTextColor(r, g, b);
-      doc.setFontSize(6.5);
-      doc.text(meta.short, x + boxW / 2, yPos + 10.5, { align: "center" });
-    });
-  };
-
-  drawArchRow([...UPPER_RIGHT_TEETH, ...UPPER_LEFT_TEETH], 91);
-  drawArchRow([...LOWER_RIGHT_TEETH, ...LOWER_LEFT_TEETH], 107);
+  if (odontogramImg) {
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(14, 89, 182, 58, 2, 2, "S");
+    doc.addImage(odontogramImg, "PNG", 15, 90, 180, 56);
+  }
 
   const allTeeth = Object.values(patient.odontogram);
   const toRepair = allTeeth.filter((t) => t.condition !== "sano");
@@ -423,7 +543,7 @@ export async function downloadPatientHistoryPDF(
   doc.text(
     `Piezas en perfecto estado (${healthy.length}): ${healthy.map((t) => t.toothNumber).join(", ")}`,
     14,
-    126,
+    154,
     { maxWidth: 182 }
   );
 
@@ -437,7 +557,7 @@ export async function downloadPatientHistoryPDF(
   ]);
 
   autoTable(doc, {
-    startY: 133,
+    startY: 161,
     head: [["Pieza", "Nombre", "Diagnóstico / Tratamiento", "Estado", "Observaciones", "Est."]],
     body:
       repairRows.length > 0
