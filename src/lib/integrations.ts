@@ -34,9 +34,23 @@ export function buildWhatsAppReminderUrl(apt: Appointment): string {
     `📅 *Fecha:* ${apt.date}\n` +
     `⏰ *Hora:* ${apt.time}\n` +
     `🦷 *Motivo:* ${apt.reason}\n` +
-    `👨‍⚕️ *Especialista:* ${apt.doctor}\n` +
-    `📍 *Dirección:* ${CLINIC_INFO.address}\n\n` +
-    `Por favor confirma tu asistencia respondiendo a este mensaje. ¡Te esperamos!`;
+    `👩‍⚕️ *Doctora:* ${apt.doctor}\n` +
+    `📍 *Lugar:* ${CLINIC_INFO.address}\n\n` +
+    `Por favor recuerde llegar con *10 minutos de anticipación*. ¡Te esperamos!`;
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildWhatsAppConfirmationUrl(apt: Appointment): string {
+  const cleanPhone = normalizeVenezuelaWhatsApp(apt.patientPhone);
+  const message =
+    `Estimado(a) *${apt.patientName}*,\n\n` +
+    `Le informamos que su cita odontológica en *${CLINIC_INFO.name}* con la *${apt.doctor}* ha sido *CONFIRMADA* ✅.\n\n` +
+    `📍 *Lugar:* ${CLINIC_INFO.address}\n` +
+    `📅 *Fecha:* ${apt.date}\n` +
+    `⏰ *Hora:* ${apt.time}\n` +
+    `🦷 *Motivo:* ${apt.reason}\n\n` +
+    `De manera formal, le solicitamos asistir con *10 minutos de anticipación* a su cita para brindarle una atención puntual y de calidad.\n\n` +
+    `Atentamente,\n*${CLINIC_INFO.name}*`;
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
 

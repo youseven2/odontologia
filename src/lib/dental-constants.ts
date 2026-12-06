@@ -14,12 +14,7 @@ export const CLINIC_INFO = {
   hours: "Lun - Sáb: 08:00 AM - 06:00 PM",
 };
 
-export const DOCTORS = [
-  "Dra. Maria Elena Bello (Odontología General y Estética)",
-  "Dr. Carlos Herrera (Implantología y Cirugía)",
-  "Dra. Sofía Ramírez (Ortodoncia y Estética)",
-  "Dr. Andrés Silva (Endodoncia)",
-];
+export const DOCTORS = ["Dra. María Elena Bello"];
 
 // Strictly ordered by hour
 export const TIME_SLOTS = [

@@ -9,6 +9,7 @@ import { CONDITION_META, DOCTORS, TIME_SLOTS } from "@/lib/dental-constants";
 import {
   buildGmailComposeUrl,
   buildGoogleCalendarUrl,
+  buildWhatsAppConfirmationUrl,
   buildWhatsAppReminderUrl,
   downloadIcsFile,
   downloadPatientHistoryPDF,
@@ -20,6 +21,7 @@ import {
 import { processFlyerImage } from "@/lib/image-upload";
 import {
   AccountingType,
+  Appointment,
   LogModule,
   Patient,
   PaymentMethod,
@@ -33,6 +35,7 @@ import {
   ArrowLeft,
   Ban,
   BarChart3,
+  Bell,
   Calendar,
   CalendarDays,
   CalendarPlus,
@@ -296,6 +299,22 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
         .sort((a, b) => a.time.localeCompare(b.time)),
     [db.appointments, todayStr]
   );
+
+  const pendingAppointments = useMemo(
+    () =>
+      db.appointments
+        .filter((a) => a.status === "pendiente")
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)),
+    [db.appointments]
+  );
+
+  const handleConfirmAppointmentAndWhatsApp = (apt: Appointment) => {
+    updateAppointmentStatus(apt.id, "confirmada");
+    markWhatsAppReminded(apt.id);
+    if (typeof window !== "undefined") {
+      window.open(buildWhatsAppConfirmationUrl(apt), "_blank", "noopener,noreferrer");
+    }
+  };
 
   const selectedDayAppointments = useMemo(
     () =>
@@ -1314,6 +1333,54 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
 
             {/* Admin Scrollable Workspace */}
             <div className="flex-1 overflow-y-auto pr-1 pb-2 space-y-4">
+              {/* Pending Appointments Alert Banner */}
+              {pendingAppointments.length > 0 && (
+                <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-amber-900 font-extrabold text-xs sm:text-sm">
+                      <Bell className="w-4 h-4 text-amber-600 animate-pulse" />
+                      <span>
+                        Aviso: Tienes {pendingAppointments.length} cita(s) reservada(s) pendiente(s) por confirmar
+                      </span>
+                    </div>
+                    {adminTab !== "agenda" && (
+                      <button
+                        type="button"
+                        onClick={() => setAdminTab("agenda")}
+                        className="text-xs font-bold text-amber-900 underline"
+                      >
+                        Ir a Agenda
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {pendingAppointments.map((apt) => (
+                      <div
+                        key={apt.id}
+                        className="bg-white border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <span className="font-extrabold text-slate-800">
+                            {apt.patientName} (C.I. {apt.patientCedula})
+                          </span>
+                          <span className="block text-[11px] text-slate-600">
+                            📅 {apt.date} • ⏰ {apt.time} • {apt.reason}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmAppointmentAndWhatsApp(apt)}
+                          className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold px-3 py-1.5 rounded-lg text-[11px] shadow-2xs"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          Confirmar y Enviar WhatsApp
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {adminTab === "menu" && (
                 <div className="bg-white/85 border border-emerald-100 rounded-3xl p-6 sm:p-10 shadow-sm flex flex-col items-center justify-center min-h-[400px] gap-6">
                   <div className="text-center">
@@ -1338,7 +1405,10 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         },
                         {
                           id: "agenda",
-                          label: "Agenda",
+                          label:
+                            pendingAppointments.length > 0
+                              ? `Agenda (${pendingAppointments.length})`
+                              : "Agenda",
                           icon: "calendar",
                           gradient: "from-cyan-400 via-sky-400 to-indigo-400",
                           iconColor: "text-cyan-600",
@@ -1735,12 +1805,14 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                           </span>
                           <select
                             value={apt.status}
-                            onChange={(e) =>
-                              updateAppointmentStatus(
-                                apt.id,
-                                e.target.value as typeof apt.status
-                              )
-                            }
+                            onChange={(e) => {
+                              const next = e.target.value as typeof apt.status;
+                              if (next === "confirmada" && apt.status !== "confirmada") {
+                                handleConfirmAppointmentAndWhatsApp(apt);
+                              } else {
+                                updateAppointmentStatus(apt.id, next);
+                              }
+                            }}
                             className="border border-blue-200 rounded px-2 py-0.5 font-bold"
                           >
                             <option value="pendiente">Pendiente</option>
@@ -1752,7 +1824,17 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         <p className="text-slate-600">
                           {apt.reason} • {apt.doctor}
                         </p>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {apt.status === "pendiente" && (
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmAppointmentAndWhatsApp(apt)}
+                              className="bg-[#25D366] hover:bg-[#1ebe5d] text-white px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1"
+                            >
+                              <MessageCircle className="w-3 h-3" />
+                              Confirmar y Enviar WhatsApp
+                            </button>
+                          )}
                           <a
                             href={buildWhatsAppReminderUrl(apt)}
                             target="_blank"
@@ -1761,7 +1843,7 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                             className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1"
                           >
                             <MessageCircle className="w-3 h-3" />
-                            WhatsApp
+                            Recordatorio WhatsApp
                           </a>
                           <a
                             href={buildGoogleCalendarUrl(apt)}
