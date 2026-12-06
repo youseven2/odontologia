@@ -4,8 +4,7 @@ export const CLINIC_INFO = {
   name: "Clínica Dental OdontoCare",
   tagline: "Odontología Digital, Estética y Rehabilitación Oral",
   address: "Clínica Venezuela, Avenida Sur 15, Caracas 1011, Distrito Capital",
-  mapsUrl:
-    "https://www.google.com/maps/place/Cl%C3%ADnica+Venezuela,+Avenida+Sur+15,+Caracas+1011,+Distrito+Capital/@10.5039681,-66.9063044,17z/data=!3m1!4b1!4m6!3m5!1s0x8c2a5ed3323d7f6d:0x68b79425c295ad1!8m2!3d10.5039749!4d-66.903703!16s%2Fg%2F11b8tg4br_?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+  mapsUrl: "https://maps.app.goo.gl/iWJVSL8fTDtipzQj8",
   phone: "+58 412 555 0190",
   whatsapp: "584125550190",
   email: "citas@odontocare.clinic",
