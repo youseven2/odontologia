@@ -7,13 +7,10 @@ import { useClinic } from "@/context/ClinicContext";
 import { CLINIC_INFO } from "@/lib/dental-constants";
 import {
   ArrowRight,
-  CalendarCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
-  CreditCard,
-  FileText,
   MapPin,
   MessageCircle,
   Pause,
@@ -21,7 +18,6 @@ import {
   Phone,
   Play,
   Sparkles,
-  Stethoscope,
 } from "lucide-react";
 
 type CarouselFilter = "todos" | "trabajos" | "descuentos";
@@ -117,7 +113,7 @@ export default function HomePage() {
                 href="/portal"
                 className="inline-flex items-center gap-2 bg-gradient-to-r from-sky-300 to-pink-300 hover:opacity-95 text-slate-900 font-bold px-5 py-2.5 rounded-xl text-sm shadow-sm transition-all"
               >
-                Ingresar al Portal Único
+                AGENDA TU CITA
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
@@ -131,45 +127,6 @@ export default function HomePage() {
                 <MessageCircle className="w-4 h-4 text-pink-400" />
                 WhatsApp
               </a>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <div className="bg-white/90 border border-sky-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                  <Stethoscope className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-800">Odontograma</div>
-                  <div className="text-[11px] text-slate-500">Por Cédula / Gmail</div>
-                </div>
-              </div>
-              <div className="bg-white/90 border border-pink-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-pink-100 text-pink-500 flex items-center justify-center shrink-0">
-                  <CalendarCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-800">Agenda Viva</div>
-                  <div className="text-[11px] text-slate-500">Verde disp. / Rojo ocup.</div>
-                </div>
-              </div>
-              <div className="bg-white/90 border border-pink-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-pink-100 text-pink-500 flex items-center justify-center shrink-0">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-800">Cotizaciones PDF</div>
-                  <div className="text-[11px] text-slate-500">Descarga inmediata</div>
-                </div>
-              </div>
-              <div className="bg-white/90 border border-sky-100 rounded-xl p-3 shadow-xs flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-800">Métodos de Pago</div>
-                  <div className="text-[11px] text-slate-500">Abonos y recibos</div>
-                </div>
-              </div>
             </div>
           </div>
 

@@ -51,7 +51,7 @@ export function Navbar() {
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Portal (Paciente / Admin)</span>
+            <span>AGENDA TU CITA</span>
           </Link>
         </nav>
       </div>
