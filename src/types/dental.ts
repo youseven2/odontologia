@@ -132,6 +132,7 @@ export interface ShowcaseWork {
   beforeNote: string;
   afterNote: string;
   accentColor: string;
+  imageUrl?: string;
   featured: boolean;
   createdAt: string;
 }
@@ -143,6 +144,7 @@ export interface DiscountPromo {
   description: string;
   validUntil: string;
   specialty: string;
+  imageUrl?: string;
   createdAt: string;
 }
 

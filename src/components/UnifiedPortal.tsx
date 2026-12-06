@@ -13,6 +13,7 @@ import {
   downloadPaymentReceiptPDF,
   downloadQuotePDF,
 } from "@/lib/integrations";
+import { processFlyerImage } from "@/lib/image-upload";
 import {
   AccountingType,
   LogModule,
@@ -37,6 +38,7 @@ import {
   Download,
   FilePlus2,
   FileText,
+  Image as ImageIcon,
   KeyRound,
   LogOut,
   Mail,
@@ -185,12 +187,15 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
   const [workSummary, setWorkSummary] = useState("");
   const [workBefore, setWorkBefore] = useState("");
   const [workAfter, setWorkAfter] = useState("");
+  const [workImage, setWorkImage] = useState("");
 
   const [discTitle, setDiscTitle] = useState("");
   const [discBadge, setDiscBadge] = useState("25% OFF");
   const [discSpecialty, setDiscSpecialty] = useState("Estética Dental");
   const [discDesc, setDiscDesc] = useState("");
   const [discValid, setDiscValid] = useState("2026-12-31");
+  const [discImage, setDiscImage] = useState("");
+  const [imgError, setImgError] = useState("");
 
   // Logs
   const [logModuleFilter, setLogModuleFilter] = useState("Todos");
@@ -1800,10 +1805,12 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                           beforeNote: workBefore || "Evaluación inicial.",
                           afterNote: workAfter || "Resultado exitoso.",
                           accentColor: "from-blue-600 to-pink-500",
+                          imageUrl: workImage || undefined,
                           featured: true,
                         });
                         setWorkTitle("");
                         setWorkSummary("");
+                        setWorkImage("");
                       }}
                       className="space-y-2"
                     >
@@ -1843,9 +1850,51 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         onChange={(e) => setWorkSummary(e.target.value)}
                         className="w-full rounded-xl border border-blue-200 px-3 py-1.5 text-xs"
                       />
+                      <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/50 p-2.5 space-y-1.5">
+                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <ImageIcon className="w-3.5 h-3.5 text-sky-600" />
+                          Subir Foto o Flyer (PNG, JPG, JPEG)
+                          <input
+                            type="file"
+                            accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                            className="hidden"
+                            onChange={async (e) => {
+                              setImgError("");
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const url = await processFlyerImage(file);
+                                setWorkImage(url);
+                              } catch (err) {
+                                setImgError(
+                                  err instanceof Error ? err.message : "Error al cargar imagen"
+                                );
+                              }
+                            }}
+                          />
+                        </label>
+                        {workImage && (
+                          <div className="flex items-center gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={workImage}
+                              alt="Vista previa"
+                              className="w-16 h-12 object-cover rounded-lg border border-sky-200"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setWorkImage("")}
+                              className="text-[11px] font-bold text-rose-600"
+                            >
+                              Quitar foto
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {imgError && <p className="text-[11px] text-rose-600">{imgError}</p>}
                       <button
                         type="submit"
-                        className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs"
+                        className="w-full bg-sky-300 text-slate-900 font-bold py-2 rounded-xl text-xs"
                       >
                         Publicar Trabajo
                       </button>
@@ -1885,9 +1934,11 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                           specialty: discSpecialty,
                           description: discDesc.trim(),
                           validUntil: discValid,
+                          imageUrl: discImage || undefined,
                         });
                         setDiscTitle("");
                         setDiscDesc("");
+                        setDiscImage("");
                       }}
                       className="space-y-2"
                     >
@@ -1927,9 +1978,50 @@ export function UnifiedPortal({ initialTab }: { initialTab?: string }) {
                         onChange={(e) => setDiscDesc(e.target.value)}
                         className="w-full rounded-xl border border-pink-200 px-3 py-1.5 text-xs"
                       />
+                      <div className="rounded-xl border border-dashed border-pink-300 bg-pink-50/50 p-2.5 space-y-1.5">
+                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <ImageIcon className="w-3.5 h-3.5 text-pink-500" />
+                          Subir Flyer de Descuento (PNG, JPG, JPEG)
+                          <input
+                            type="file"
+                            accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                            className="hidden"
+                            onChange={async (e) => {
+                              setImgError("");
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const url = await processFlyerImage(file);
+                                setDiscImage(url);
+                              } catch (err) {
+                                setImgError(
+                                  err instanceof Error ? err.message : "Error al cargar imagen"
+                                );
+                              }
+                            }}
+                          />
+                        </label>
+                        {discImage && (
+                          <div className="flex items-center gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={discImage}
+                              alt="Vista previa flyer"
+                              className="w-16 h-12 object-cover rounded-lg border border-pink-200"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setDiscImage("")}
+                              className="text-[11px] font-bold text-rose-600"
+                            >
+                              Quitar flyer
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <button
                         type="submit"
-                        className="w-full bg-pink-500 text-white font-bold py-2 rounded-xl text-xs"
+                        className="w-full bg-pink-300 text-slate-900 font-bold py-2 rounded-xl text-xs"
                       >
                         Publicar Descuento
                       </button>

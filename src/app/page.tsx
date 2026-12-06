@@ -39,6 +39,7 @@ export default function HomePage() {
       detailA: `Antes: ${w.beforeNote}`,
       detailB: `Después: ${w.afterNote}`,
       footer: `Duración: ${w.duration}`,
+      imageUrl: w.imageUrl,
     }));
 
     const discountSlides = db.discounts.map((d) => ({
@@ -51,6 +52,7 @@ export default function HomePage() {
       detailA: "Aplica al agendar desde el Portal del Paciente",
       detailB: "Cotización y reserva en línea sin costo adicional",
       footer: `Válido hasta: ${d.validUntil}`,
+      imageUrl: d.imageUrl,
     }));
 
     if (filter === "trabajos") return workSlides;
@@ -189,54 +191,94 @@ export default function HomePage() {
 
             {/* Active Slide */}
             {currentSlide ? (
-              <div className="flex-1 flex flex-col justify-between py-3 overflow-hidden">
-                <div
-                  className={`rounded-2xl p-5 text-slate-900 shadow-xs border ${
-                    currentSlide.kind === "descuento"
-                      ? "bg-gradient-to-r from-pink-200 via-rose-100 to-sky-200 border-pink-200"
-                      : "bg-gradient-to-r from-sky-200 via-blue-100 to-pink-200 border-sky-200"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider bg-white/75 text-slate-800 px-2.5 py-0.5 rounded-full">
-                      {currentSlide.kind === "descuento" ? (
-                        <Percent className="w-3 h-3 text-pink-600" />
-                      ) : (
-                        <Sparkles className="w-3 h-3 text-sky-600" />
-                      )}
-                      {currentSlide.kind === "descuento"
-                        ? `DESCUENTO • ${currentSlide.badge}`
-                        : `TRABAJO • ${currentSlide.badge}`}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-700">
-                      {activeIndex + 1} / {slides.length}
-                    </span>
+              <div className="flex-1 flex flex-col justify-between py-2.5 overflow-hidden gap-2.5">
+                {currentSlide.imageUrl ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 flex-1 overflow-hidden items-center">
+                    <div className="sm:col-span-6 h-48 sm:h-64 rounded-2xl overflow-hidden border border-sky-100 bg-slate-50">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={currentSlide.imageUrl}
+                        alt={currentSlide.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="sm:col-span-6 flex flex-col justify-between h-full space-y-2">
+                      <div
+                        className={`rounded-2xl p-3.5 text-slate-900 border ${
+                          currentSlide.kind === "descuento"
+                            ? "bg-gradient-to-r from-pink-200 via-rose-100 to-sky-200 border-pink-200"
+                            : "bg-gradient-to-r from-sky-200 via-blue-100 to-pink-200 border-sky-200"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-white/80 text-slate-800 px-2 py-0.5 rounded-full mb-1">
+                          {currentSlide.kind === "descuento"
+                            ? `DESCUENTO • ${currentSlide.badge}`
+                            : `TRABAJO • ${currentSlide.badge}`}
+                        </span>
+                        <h2 className="text-base font-extrabold leading-snug text-slate-900">
+                          {currentSlide.title}
+                        </h2>
+                        <p className="text-[11px] text-slate-700">{currentSlide.subtitle}</p>
+                      </div>
+                      <p className="text-xs text-slate-700 line-clamp-4">
+                        {currentSlide.description}
+                      </p>
+                      <div className="p-2.5 rounded-xl bg-pink-50/80 border border-pink-100 text-[11px] text-pink-950">
+                        <strong className="text-pink-700">Detalle:</strong> {currentSlide.detailB}
+                      </div>
+                    </div>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold leading-snug text-slate-900">
-                    {currentSlide.title}
-                  </h2>
-                  <p className="text-xs text-slate-700 mt-1">{currentSlide.subtitle}</p>
-                </div>
+                ) : (
+                  <>
+                    <div
+                      className={`rounded-2xl p-5 text-slate-900 shadow-xs border ${
+                        currentSlide.kind === "descuento"
+                          ? "bg-gradient-to-r from-pink-200 via-rose-100 to-sky-200 border-pink-200"
+                          : "bg-gradient-to-r from-sky-200 via-blue-100 to-pink-200 border-sky-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider bg-white/75 text-slate-800 px-2.5 py-0.5 rounded-full">
+                          {currentSlide.kind === "descuento" ? (
+                            <Percent className="w-3 h-3 text-pink-600" />
+                          ) : (
+                            <Sparkles className="w-3 h-3 text-sky-600" />
+                          )}
+                          {currentSlide.kind === "descuento"
+                            ? `DESCUENTO • ${currentSlide.badge}`
+                            : `TRABAJO • ${currentSlide.badge}`}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-700">
+                          {activeIndex + 1} / {slides.length}
+                        </span>
+                      </div>
+                      <h2 className="text-lg sm:text-xl font-extrabold leading-snug text-slate-900">
+                        {currentSlide.title}
+                      </h2>
+                      <p className="text-xs text-slate-700 mt-1">{currentSlide.subtitle}</p>
+                    </div>
 
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-3 px-1">
-                  {currentSlide.description}
-                </p>
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-3 px-1">
+                      {currentSlide.description}
+                    </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-100 text-blue-950">
-                    <span className="font-bold block mb-0.5 text-blue-700">
-                      {currentSlide.kind === "descuento" ? "Beneficio" : "Diagnóstico"}
-                    </span>
-                    <span className="line-clamp-2">{currentSlide.detailA}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-pink-50/80 border border-pink-100 text-pink-950">
-                    <span className="font-bold flex items-center gap-1 mb-0.5 text-pink-700">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {currentSlide.kind === "descuento" ? "Disponibilidad" : "Resultado"}
-                    </span>
-                    <span className="line-clamp-2">{currentSlide.detailB}</span>
-                  </div>
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-100 text-blue-950">
+                        <span className="font-bold block mb-0.5 text-blue-700">
+                          {currentSlide.kind === "descuento" ? "Beneficio" : "Diagnóstico"}
+                        </span>
+                        <span className="line-clamp-2">{currentSlide.detailA}</span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-pink-50/80 border border-pink-100 text-pink-950">
+                        <span className="font-bold flex items-center gap-1 mb-0.5 text-pink-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {currentSlide.kind === "descuento" ? "Disponibilidad" : "Resultado"}
+                        </span>
+                        <span className="line-clamp-2">{currentSlide.detailB}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
